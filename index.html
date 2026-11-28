@@ -58,6 +58,7 @@ header{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:20;borde
 header .row{justify-content:space-between;flex-wrap:nowrap}
 .live{display:none;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--fill);border:1px solid var(--rim);position:relative;overflow:hidden}
 .live.on{display:inline-flex}
+.salud{font-size:13px;margin-top:2px}.salud.poco{color:var(--warn)}
 .live::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:brillo 1.8s infinite}
 @keyframes brillo{to{transform:translateX(100%)}}
 /* línea de la jornada */
@@ -270,7 +271,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
 
 <main>
 <header class="glass" id="cab">
-  <div class="row"><div><h1 id="titulo">Mi jornada</h1><div class="mu" id="est">…</div></div>
+  <div class="row"><div><h1 id="titulo">Mi jornada</h1><div class="mu" id="est">…</div><div class="mu salud" id="salud" hidden></div></div>
     <div class="row" style="flex-wrap:nowrap"><span class="live" id="live">⏳ Procesando…</span><button class="mas" id="refr" aria-label="Actualizar">↻</button></div></div>
   <div class="linea-wrap" id="linea-wrap" hidden role="button" tabindex="0" aria-expanded="false" title="Toca para ver el horario del plan">
     <div class="lj-txt" id="lj-a"></div><div class="linea" id="linea"></div>
@@ -606,6 +607,7 @@ function pintarJornadas(){const DS=["domingo","lunes","martes","miércoles","jue
     const h=x.inicio&&x.fin?(new Date(x.fin)-new Date(x.inicio))/36e5:null,he=+x.hechas||0,pl=+x.planificadas||0,txt=mdLigero(limpio(x.resumen||x.plan||""));
     return`<article class="jor glass"><div class="jor-meta"><b>${d?`${DS[d.getDay()]} ${+f[3]}/${f[2]}`:esc(x.nota)}</b>
       <span class="mu">${x.inicio?x.inicio.slice(11,16):""}–${x.fin?x.fin.slice(11,16):"en curso"}${h?` · ${h.toFixed(1).replace(".",",")} h`:""}</span>
+      ${x.sueno!=null?`<span class="mu">😴 dormiste ${String(x.sueno.toFixed(1)).replace(".",",")} h antes</span>`:""}
       ${pl?`<div class="prog"><i style="width:${Math.round(he/pl*100)}%"></i></div><span class="mu">${he} de ${pl} hechas</span>`:""}</div>
       <div class="jor-txt"><div class="jor-tipo mu">${x.resumen?"Resumen":"Plan"}</div><pre class="clamp">${esc(txt||"(sin resumen todavía)")}</pre><button class="btn s ver" hidden>Ver más</button></div></article>`}).join("")||'<div class="vacio">Aún no hay jornadas</div>';
   $$("#l-jor .jor").forEach(j=>{const pre=j.querySelector("pre"),b=j.querySelector(".ver");requestAnimationFrame(()=>{if(pre.scrollHeight>pre.clientHeight+4)b.hidden=false});
@@ -615,7 +617,13 @@ function pintarJornadas(){const DS=["domingo","lunes","martes","miércoles","jue
 function aplanar(p){const out=[],v=new Set();for(const src of [p.paneles||{},p.completadas||{}])for(const k in src)for(const t of src[k])if(!v.has(t.id)){v.add(t.id);out.push({...t})}return out}
 function pintar(p){panel=p;T=aplanar(p);const j=p.jornada_actual;
   $("#est").textContent=j?`Jornada desde las ${j.inicio.slice(11,16)}${p.ritmo&&p.ritmo.fin_habitual?` · sueles acabar a las ${p.ritmo.fin_habitual}`:""}`:"Sin jornada abierta";
-  pintarTareas();pintarPreguntas();pintarRespuestas();pintarBandeja();pintarMetas();pintarJornadas()}
+  pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRespuestas();pintarBandeja();pintarMetas();pintarJornadas()}
+function pintarSalud(s){const el=$("#salud");if(!s||!s.fecha){el.hidden=true;return}
+  const reciente=(Date.now()-new Date(s.fecha+"T12:00"))<2*864e5,m=Math.round((s.horas||0)*60),p=[];
+  if(s.horas!=null)p.push(`😴 Dormiste ${Math.floor(m/60)} h${m%60?` ${String(m%60).padStart(2,"0")}′`:""}${s.dormir&&s.despertar?` (${s.dormir}–${s.despertar})`:""}`);
+  if((s.siestas||[]).length)p.push(`siesta ${s.siestas.join(", ").replace(/-/g,"–")}`);
+  if(s.pasos!=null)p.push(`${s.pasos.toLocaleString("es-ES")} pasos`);
+  el.textContent=p.join(" · ");el.hidden=!p.length||!reciente;el.classList.toggle("poco",s.horas!=null&&s.horas<6)}
 async function leerPanel(){const f=await gh("_sistema/panel.json");return f?JSON.parse(unb64(f.content)):null}
 async function cargar(){try{const p=await leerPanel();if(!p){$("#est").textContent="Aún no hay panel generado";return}pintar(p);st.set("panel",JSON.stringify(p))}
   catch(e){$("#est").textContent=e.message;try{const c=st.get("panel");if(c)pintar(JSON.parse(c))}catch{}}}

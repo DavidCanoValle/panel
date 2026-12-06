@@ -377,18 +377,43 @@ const tit=t=>t.titulo||tituloAuto(t.texto);
 const det=t=>t.texto&&t.texto!==tit(t)?t.texto:"";
 const abiertas=()=>T.filter(t=>t.estado!=="hecha"&&t.estado!=="cancelada");
 
+// ---------- cambios pendientes ----------
+// Cada clic se guarda aquí hasta que un panel.json regenerado lo incluye. Así, si llega un panel generado
+// entre dos clics (con el primero pero no el segundo), no deshace el segundo. Se descarta cuando el panel
+// ya lo refleja o cuando un panel generado 5′ después del clic sigue sin reflejarlo (otro lo cambió).
+let PEND=(()=>{try{return JSON.parse(st.get("pend")||"[]")}catch{return[]}})();
+const guardarPend=()=>st.set("pend",JSON.stringify(PEND));
+function pend(k,id,v){PEND=PEND.filter(x=>!(x.k===k&&x.id===id));PEND.push({k,id,v,t:Date.now()});guardarPend();vigilar()}
+function aplicarPend(p){const gen=Date.parse(p.generado||"")||0,corr=Date.parse((p.correo||{}).actualizado||"")||0;
+  const por=id=>T.find(t=>t.id===id);
+  PEND=PEND.filter(x=>{if(Date.now()-x.t>864e5)return false;
+    const ref=(x.k==="correo"?corr:gen)>x.t+3e5;   // panel (o bandeja) generado con margen después del clic
+    let hecho;
+    if(x.k==="estado"){const t=por(x.id);hecho=!t||t.estado===x.v;if(!hecho&&!ref){t.estado=x.v;if(x.v==="abierta")delete t.completada;else t.completada=t.completada||hoyReal()}}
+    else if(x.k==="inicio"){const t=por(x.id);hecho=!t||(t.inicio||null)===x.v;if(!hecho&&!ref){if(x.v)t.inicio=x.v;else delete t.inicio}}
+    else if(x.k==="nueva"){hecho=!!por(x.id);if(!hecho&&!ref)T.push({...x.v})}
+    else if(x.k==="anuncio"){hecho=!(p.anuncios||[]).some(a=>a.id===x.id);if(!hecho&&!ref)p.anuncios=p.anuncios.filter(a=>a.id!==x.id)}
+    else if(x.k==="pregunta"){hecho=!(p.preguntas||[]).some(q=>q.id===x.id);if(!hecho&&!ref)p.preguntas=p.preguntas.filter(q=>q.id!==x.id)}
+    else if(x.k==="correo"){const rs=(p.correo||{}).remitentes||[],quita=r=>(r.hilos||[]).length&&(r.hilos||[]).every(h=>x.v.includes(h));
+      hecho=!rs.some(quita);if(!hecho&&!ref)p.correo.remitentes=rs.filter(r=>!quita(r))}
+    else if(x.k==="plan"){const pl=p.plan||{},ids=(pl.bloques||[]).map(b=>b.id);
+      hecho=pl.jornada!==x.v.jornada||ids.join("|")===x.v.ids.join("|");
+      if(!hecho&&!ref){const b0={};(pl.bloques||[]).forEach(b=>b0[b.id]=b);pl.bloques=x.v.ids.map(id=>b0[id]||{id,rol:"secundaria"});pl.editado=true}}
+    else hecho=true;
+    return!hecho&&!ref});guardarPend()}
+
 // ---------- escrituras en tareas.json ----------
 async function opTarea(id,fn,msg){await editarJSON("_sistema/tareas.json",ts=>{const t=ts.find(x=>x.id===id);if(!t)throw new Error("Esa tarea ya no existe; actualiza");fn(t)},msg,[])}
 async function setInicio(t,f){const ant=t.inicio;
   await opTarea(t.id,x=>{if(x.inicio&&f>x.inicio&&x.inicio<=hoyReal())x.aplazada=(x.aplazada||0)+1;if(f)x.inicio=f;else delete x.inicio},`tarea: ⏳ ${f||"sin fecha"} ${tit(t).slice(0,40)}`);
-  t.inicio=f||undefined;if(ant&&f>ant&&ant<=hoyReal())t.aplazada=(t.aplazada||0)+1}
+  pend("inicio",t.id,f||null);t.inicio=f||undefined;if(ant&&f>ant&&ant<=hoyReal())t.aplazada=(t.aplazada||0)+1}
 async function setHecha(t,on){await opTarea(t.id,x=>{if(on){x.estado="hecha";x.completada=hoyReal()}else{x.estado="abierta";delete x.completada}},`tarea: ${on?"hecha":"reabierta"} ${tit(t).slice(0,40)}`);
-  t.estado=on?"hecha":"abierta";t.completada=on?hoyReal():undefined;badge()}
-async function cancelar(t,motivo){await opTarea(t.id,x=>{x.estado="cancelada";x.completada=hoyReal();x.motivo=motivo},`tarea: cancelada ${tit(t).slice(0,40)}`);t.estado="cancelada"}
+  pend("estado",t.id,on?"hecha":"abierta");t.estado=on?"hecha":"abierta";t.completada=on?hoyReal():undefined;badge()}
+async function cancelar(t,motivo){await opTarea(t.id,x=>{x.estado="cancelada";x.completada=hoyReal();x.motivo=motivo},`tarea: cancelada ${tit(t).slice(0,40)}`);pend("estado",t.id,"cancelada");t.estado="cancelada"}
 function slug(s){return s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,22)||"t"}
 async function nuevaTarea(titulo,detalle,areaT,inicio){let t;await editarJSON("_sistema/tareas.json",ts=>{let id="p-"+slug(titulo),n=2;while(ts.some(x=>x.id===id))id=`p-${slug(titulo)}-${n++}`;
   t={id,titulo,texto:detalle||titulo,area:areaT,estado:"abierta",prioridad:"normal",creada:hoyReal(),origen:"panel",...(inicio?{inicio}:{})};ts.push(t);ts.sort((a,b)=>a.id.localeCompare(b.id))},`tarea: nueva ${titulo.slice(0,40)}`,[]);
-  T.push({...t,tipo:`${areaT}/tarea`});return t}
+  const nt={...t,tipo:`${areaT}/tarea`};T.push(nt);pend("nueva",t.id,nt);return t}
 
 // ---------- plan en bloques ----------
 const bloques=()=>(panel&&panel.plan&&panel.plan.bloques)||[];
@@ -396,7 +421,7 @@ async function guardarPlan(ids){const ant=bloques(),por={};ant.forEach(b=>por[b.
   const nuevos=ids.map(id=>por[id]||{id,rol:"secundaria"});
   if(!panel.plan||!panel.plan.jornada)panel.plan={jornada:(panel.jornada_actual?.nota||"").split("/").pop().replace(".md",""),bloques:[],avisos:[]};
   panel.plan.bloques=nuevos;panel.plan.editado=true;
-  await editarJSON("_sistema/plan.json",p=>({...p,jornada:p.jornada||panel.plan.jornada,bloques:nuevos,editado:true,actualizado:iso()}),"plan: ajustado en el panel",{})}
+  await editarJSON("_sistema/plan.json",p=>({...p,jornada:p.jornada||panel.plan.jornada,bloques:nuevos,editado:true,actualizado:iso()}),"plan: ajustado en el panel",{});pend("plan","plan",{jornada:panel.plan.jornada,ids:nuevos.map(b=>b.id)})}
 
 // ---------- pintar tareas ----------
 function fila(t,{bloque=null}={}){const li=document.createElement("li");li.dataset.id=t.id;
@@ -542,7 +567,7 @@ function pintarPreguntas(){const el=$("#preguntas"),qs=(panel.preguntas||[]);el.
   qs.forEach(q=>{const d=document.createElement("div");d.className="preg glass";
     d.innerHTML=`<div class="de">Pregunta del ${esc((q.de||"sistema").replace("planificador-","planificador "))}</div><p>${esc(q.texto)}</p><div class="row">${(q.opciones||["Sí","No"]).map(o=>`<button class="btn s">${esc(o)}</button>`).join("")}<button class="btn s" data-otra>Otra…</button></div>`;
     const resp=async v=>{d.style.opacity=.4;try{await editarJSON("_sistema/preguntas.json",xs=>{const x=xs.find(y=>y.id===q.id);if(x){x.respuesta=v;x.respondida=iso()}},`pregunta: ${q.id} respondida`,[]);
-      panel.preguntas=panel.preguntas.filter(x=>x!==q);d.remove();toast("Respondido: "+v);vigilar()}catch(e){d.style.opacity=1;toast(e.message)}};
+      pend("pregunta",q.id,1);panel.preguntas=panel.preguntas.filter(x=>x!==q);d.remove();toast("Respondido: "+v);vigilar()}catch(e){d.style.opacity=1;toast(e.message)}};
     d.querySelectorAll("button:not([data-otra])").forEach(b=>b.onclick=()=>resp(b.textContent));
     d.querySelector("[data-otra]").onclick=()=>{const v=prompt(q.texto);if(v&&v.trim())resp(v.trim())};el.appendChild(d)})}
 function pintarRespuestas(){const rs=(panel.respuestas||[]).slice().reverse(),conR=rs.filter(r=>r.respuesta),pendS=rs.filter(r=>!r.respuesta).map(r=>r.pregunta);
@@ -574,7 +599,7 @@ function pintarBandeja(){const co=panel.correo||{},rem=co.remitentes||[];
   $("#ban-avisos").innerHTML=`<div class="cab" style="display:flex;justify-content:space-between;margin-bottom:6px"><h2>Avisos <span class="mu">${an.length}</span></h2></div>`+(an.length?"":`<div class="vacio">Nada pendiente de leer 🙌</div>`);
   an.forEach(a=>{const d=document.createElement("div");d.className="anun";
     d.innerHTML=`<div><div>${a.asig?`<b>${esc(a.asig)}:</b> `:""}${esc(limpio(a.texto))}</div><div class="f">${(a.fuentes||[]).map(f=>IC[f]||"•").join("")} ${esc(a.fecha||"")}${(a.hilos||[]).length?" · también lo marca leído en Gmail":""}</div></div><button class="btn s">✓ Leído</button>`;
-    d.querySelector("button").onclick=async()=>{d.style.opacity=.4;try{await anuncioLeido(a);panel.anuncios=panel.anuncios.filter(x=>x!==a);d.remove();toast("✓ Leído")}catch(e){d.style.opacity=1;toast(e.message)}};
+    d.querySelector("button").onclick=async()=>{d.style.opacity=.4;try{await anuncioLeido(a);pend("anuncio",a.id,1);panel.anuncios=panel.anuncios.filter(x=>x!==a);d.remove();toast("✓ Leído")}catch(e){d.style.opacity=1;toast(e.message)}};
     $("#ban-avisos").appendChild(d)});
   // filtros
   const F={pide:"Con tareas",leer:"Para leer",info:"Informativo y ruido",todos:"Todos"};
@@ -589,7 +614,7 @@ function pintarBandeja(){const co=panel.correo||{},rem=co.remitentes||[];
       c.innerHTML=`<div class="top"><div><h3>${esc(r.nombre)}</h3><div class="em">${esc(r.email||"")} · ${n} ${n===1?"correo":"correos"}</div></div><span class="badge ${r.categoria}">${CAT[r.categoria]||r.categoria}</span></div><div class="res">${esc(r.resumen||"")}</div>`;
       const ul=document.createElement("ul");ul.className="lista";tareasDe(r).forEach(t=>ul.appendChild(fila(t)));if(ul.children.length)c.appendChild(ul);
       c.insertAdjacentHTML("beforeend",`<div class="pie"><a href="https://mail.google.com/mail/u/0/#all/${encodeURIComponent((r.hilos||[])[0]||"")}" target="_blank" rel="noopener">${n>1?`Ver los ${n} correos`:"Ver el correo"}</a><button class="btn s">Marcar ${n>1?"leídos":"leído"} en Gmail</button></div>`);
-      c.querySelector(".pie button").onclick=async()=>{c.style.opacity=.4;try{await encolar(r.hilos||[]);panel.correo.remitentes=panel.correo.remitentes.filter(x=>x!==r);toast("✓ Se marcará leído en Gmail");pintarBandeja()}catch(e){c.style.opacity=1;toast(e.message)}};
+      c.querySelector(".pie button").onclick=async()=>{c.style.opacity=.4;try{await encolar(r.hilos||[]);pend("correo",(r.hilos||[]).join(","),r.hilos||[]);panel.correo.remitentes=panel.correo.remitentes.filter(x=>x!==r);toast("✓ Se marcará leído en Gmail");pintarBandeja()}catch(e){c.style.opacity=1;toast(e.message)}};
       el.appendChild(c)})}
   const nb=$('nav button[data-v="ban"]');nb.querySelector(".num")?.remove();const pend=an.length+(cuenta.pide||0);if(pend)nb.insertAdjacentHTML("beforeend",`<span class="num">${pend}</span>`)}
 
@@ -615,7 +640,7 @@ function pintarJornadas(){const DS=["domingo","lunes","martes","miércoles","jue
 
 // ---------- pintar todo ----------
 function aplanar(p){const out=[],v=new Set();for(const src of [p.paneles||{},p.completadas||{}])for(const k in src)for(const t of src[k])if(!v.has(t.id)){v.add(t.id);out.push({...t})}return out}
-function pintar(p){panel=p;T=aplanar(p);const j=p.jornada_actual;
+function pintar(p){p=structuredClone(p);panel=p;T=aplanar(p);aplicarPend(p);const j=p.jornada_actual;
   $("#est").textContent=j?`Jornada desde las ${j.inicio.slice(11,16)}${p.ritmo&&p.ritmo.fin_habitual?` · sueles acabar a las ${p.ritmo.fin_habitual}`:""}`:"Sin jornada abierta";
   pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRespuestas();pintarBandeja();pintarMetas();pintarJornadas()}
 function pintarSalud(s){const el=$("#salud");if(!s||!s.fecha){el.hidden=true;return}
@@ -630,12 +655,12 @@ async function cargar(){try{const p=await leerPanel();if(!p){$("#est").textConte
 
 // ---------- en vivo: tras escribir algo, espera a que el sistema regenere el panel ----------
 let vig=null;
-function vigilar(){if(vig)return;const gen=panel&&panel.generado,t0=Date.now();$("#live").classList.add("on");
-  vig=setInterval(async()=>{try{const p=await leerPanel();if(p&&p.generado!==gen){const antes=new Set(T.map(t=>t.id)),antesA=new Set((panel.anuncios||[]).map(a=>a.id)),inis={};T.forEach(t=>inis[t.id]=t.inicio+"|"+t.estado);
-      fin();pintar(p);st.set("panel",JSON.stringify(p));const nuevas=T.filter(t=>!antes.has(t.id)),cambi=T.filter(t=>antes.has(t.id)&&inis[t.id]!==t.inicio+"|"+t.estado),na=(p.anuncios||[]).filter(a=>!antesA.has(a.id));
+function vigilar(){if(vig)return;let gen=panel&&panel.generado,t0=Date.now();$("#live").classList.add("on");
+  vig=setInterval(async()=>{try{const p=await leerPanel();if(p&&p.generado!==gen){gen=p.generado;t0=Date.now();const antes=new Set(T.map(t=>t.id)),antesA=new Set((panel.anuncios||[]).map(a=>a.id)),inis={};T.forEach(t=>inis[t.id]=t.inicio+"|"+t.estado);
+      st.set("panel",JSON.stringify(p));pintar(p);const nuevas=T.filter(t=>!antes.has(t.id)),cambi=T.filter(t=>antes.has(t.id)&&inis[t.id]!==t.inicio+"|"+t.estado),na=(panel.anuncios||[]).filter(a=>!antesA.has(a.id));
       [...nuevas,...cambi].forEach(t=>$$(`.t[data-id="${CSS.escape(t.id)}"]`).forEach(e=>e.classList.add("nuevo")));
       const m=[nuevas.length&&`➕ ${nuevas.length} ${nuevas.length===1?"tarea":"tareas"}`,cambi.length&&`🔁 ${cambi.length} ${cambi.length===1?"cambio":"cambios"}`,na.length&&`📣 ${na.length} ${na.length===1?"aviso":"avisos"}`].filter(Boolean);
-      toast(m.length?m.join(" · "):"✓ Panel al día",4000)}else if(Date.now()-t0>6e5)fin()}catch{}},2e4);
+      const queda=PEND.some(x=>x.k!=="correo");if(m.length||!queda)toast(m.length?m.join(" · "):"✓ Panel al día",4000);if(!queda)fin()}else if(Date.now()-t0>6e5)fin()}catch{}},2e4);
   function fin(){clearInterval(vig);vig=null;$("#live").classList.remove("on")}}
 
 // ---------- hojas ----------

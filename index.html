@@ -186,6 +186,12 @@ nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(sa
 nav button{flex:1;position:relative;z-index:1;padding:9px 2px 7px;font-size:11.5px;font-weight:600;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:999px}
 nav button span{font-size:19px;line-height:1.1}
 nav button.on{color:var(--ink)}
+nav button[hidden]{display:none}
+/* viaje (temporal: se quita al acabar el viaje) */
+.vj{display:grid;grid-template-columns:50px 1fr;gap:10px;padding:9px 8px;border-radius:var(--r-m);border:1px solid transparent}
+.vj .h{font-variant-numeric:tabular-nums;color:var(--mu);font-weight:600}.vj .tx{font-weight:560}.vj .dt{font-size:13.5px;color:var(--mu);margin-top:2px}
+.vj .pr{font-size:13px;color:var(--ok);margin-top:2px}.vj.pas{opacity:.42}
+.vj.ahora{background:var(--fill);border-color:var(--rim);box-shadow:inset 0 1px 0 var(--spec)}.vj.ahora .h{color:var(--ac)}
 nav .gota{position:absolute;top:5px;bottom:5px;border-radius:999px;background:var(--fill);border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--spec),0 4px 14px var(--shadow);transition:left .45s var(--spring),width .45s var(--spring)}
 nav .num{position:absolute;top:3px;right:calc(50% - 22px);min-width:17px;height:17px;border-radius:9px;background:var(--late);color:#fff;font-size:11px;line-height:17px;padding:0 4px}
 /* hojas y pantallas completas */
@@ -314,6 +320,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
 
 <section id="v-metas" hidden><div id="l-metas"></div></section>
 <section id="v-jor" hidden><div id="l-jor"></div></section>
+<section id="v-viaje" hidden><div id="l-viaje"></div></section>
 <section id="v-cfg" hidden><div class="panel glass"><h2>Conexión con tu vault (GitHub)</h2>
   <p class="mu">El token se guarda solo en este móvil. Usa un token fine-grained con acceso únicamente al repo del vault (Contents: Read and write).</p>
   <label>Usuario u organización<input type="text" id="c-own"></label><br><br>
@@ -325,7 +332,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
 </main>
 
 <nav class="glass" id="nav"><div class="gota" id="gota"></div>
-  <button data-v="hoy" class="on"><span>☀︎</span>Hoy</button><button data-v="tar"><span>☰</span>Tareas</button><button data-v="ban"><span>✉︎</span>Bandeja</button><button data-v="metas"><span>◎</span>Metas</button><button data-v="jor"><span>☾</span>Jornadas</button><button data-v="cfg"><span>⚙︎</span>Ajustes</button></nav>
+  <button data-v="hoy" class="on"><span>☀︎</span>Hoy</button><button data-v="tar"><span>☰</span>Tareas</button><button data-v="ban"><span>✉︎</span>Bandeja</button><button data-v="metas"><span>◎</span>Metas</button><button data-v="jor"><span>☾</span>Jornadas</button><button data-v="viaje" id="nav-viaje" hidden><span>✈︎</span>Viaje</button><button data-v="cfg"><span>⚙︎</span>Ajustes</button></nav>
 
 <div class="velo" id="velo"><div class="hoja glass" id="hoja"></div></div>
 <div class="full" id="foco"><div class="glass"></div><div id="foco-in"></div></div>
@@ -753,8 +760,24 @@ $("#b-voz").onclick=async()=>{const b=vozTxt();if(b.dataset.s==="rec"){rec.stop(
   catch(e){toast("Sin micrófono: "+e.message)}};
 vozEstado("idle");
 
+// ---------- viaje (temporal): lee _sistema/viaje.json y marca lo que toca ahora; se oculta sola al pasar «hasta» ----------
+let VJ=null;
+async function cargarViaje(){try{const f=await gh("_sistema/viaje.json");VJ=f?JSON.parse(unb64(f.content)):null}catch{}pintarViaje()}
+function pintarViaje(){const ahora=new Date(),act=!!VJ&&ahora<new Date(VJ.hasta);$("#nav-viaje").hidden=!act;gota();
+  if(!act){if(st.get("vista")==="viaje")irA("hoy");return}
+  const DS=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"],it=VJ.items.map(x=>({...x,d:new Date(x.t)}));
+  let cur=-1;it.forEach((x,i)=>{if(x.d<=ahora)cur=i});const sig=it[cur+1],hoy=hoyReal(),dias={};
+  it.forEach((x,i)=>(dias[x.t.slice(0,10)]??=[]).push(i));
+  const falta=d=>{const m=Math.max(0,Math.round((d-ahora)/6e4));return m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?` ${m%60} min`:""}`};
+  let h=`<div class="panel glass"><h2>✈︎ ${esc(VJ.titulo)}</h2>${cur>=0?`<p><b>Ahora:</b> ${esc(it[cur].txt)}</p>`:""}${sig?`<p class="mu">Siguiente: ${esc(sig.txt)} · ${sig.t.slice(11,16)} (en ${falta(sig.d)})</p>`:""}</div>`;
+  for(const [k,ids] of Object.entries(dias)){if(k<hoy)continue;
+    h+=`<div class="panel glass"><div class="cab"><h2>${DS[new Date(k+"T12:00").getDay()]} ${+k.slice(8)}</h2></div>`+ids.map(i=>{const x=it[i];
+      return `<div class="vj${i<cur?" pas":i===cur?" ahora":""}"><div class="h">${x.t.slice(11,16)}</div><div><div class="tx">${esc(x.txt)}</div>${x.det?`<div class="dt">${esc(x.det)}</div>`:""}${x.precio?`<div class="pr">${esc(x.precio)}</div>`:""}</div></div>`}).join("")+`</div>`}
+  if(VJ.nota)h+=`<p class="mu" style="margin:0 4px 14px">${esc(VJ.nota)}</p>`;$("#l-viaje").innerHTML=h}
+setInterval(()=>VJ&&pintarViaje(),6e4);
+
 // ---------- arranque ----------
-irA(cfg().tok?(st.get("vista")||"hoy"):"cfg");cargar();
+irA(cfg().tok?(st.get("vista")||"hoy"):"cfg");cargar();if(cfg().tok)cargarViaje();
 const fg=st.get("foco");if(fg)setTimeout(()=>{try{const f=JSON.parse(fg),t=tarea(f.id);if(t)correr(t,f)}catch{}},1500);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>

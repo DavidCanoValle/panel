@@ -54,7 +54,7 @@ h2{font:650 19px/1.2 -apple-system,system-ui,sans-serif;margin:0;letter-spacing:
 .mu{color:var(--mu);font-size:14px}
 a{color:var(--ac)}
 /* cabecera */
-header{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:20;border-radius:var(--r-xl);padding:12px 16px 12px;margin:0 0 14px}
+header{position:relative;z-index:20;border-radius:var(--r-xl);padding:12px 16px 12px;margin:0 0 14px}
 header .row{justify-content:space-between;flex-wrap:nowrap}
 .live{display:none;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--fill);border:1px solid var(--rim);position:relative;overflow:hidden}
 .live.on{display:inline-flex}
@@ -256,7 +256,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
   nav .gota{left:8px;right:8px;transition:top .45s var(--spring),height .45s var(--spring)}
   nav .num{right:16px;top:6px}
   .toast{bottom:24px;left:calc(50% + 62px)}
-  header{top:16px}
+  header{position:sticky;top:16px}
   .grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
   .grid3>#p-hoy-b{grid-column:auto}
   .grid3 .panel,#p-hoy-a{max-height:calc(100dvh - var(--cabh,140px) - 44px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}

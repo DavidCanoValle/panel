@@ -602,16 +602,16 @@ function pintarBandeja(){const co=panel.correo||{},rem=co.remitentes||[];
     d.querySelector("button").onclick=async()=>{d.style.opacity=.4;try{await anuncioLeido(a);pend("anuncio",a.id,1);panel.anuncios=panel.anuncios.filter(x=>x!==a);d.remove();toast("✓ Leído")}catch(e){d.style.opacity=1;toast(e.message)}};
     $("#ban-avisos").appendChild(d)});
   // filtros
-  const F={pide:"Con tareas",leer:"Para leer",info:"Informativo y ruido",todos:"Todos"};
+  const F={pide:"Con tareas",leer:"Para leer",info:"Informativo y ruido",personal:"Personal",todos:"Todos"};
   $("#ban-filtros").innerHTML=Object.entries(F).map(([k,v])=>`<button class="btn s ${filtroBan===k?"on":""}" data-f="${k}">${v}</button>`).join("")+`<input type="search" id="ban-q" placeholder="Buscar remitente o tarea" style="flex:1;min-width:180px;padding:7px 13px;border-radius:999px">`;
   $$("#ban-filtros [data-f]").forEach(b=>b.onclick=()=>{filtroBan=b.dataset.f;pintarBandeja()});
   const q=st.get("banq");$("#ban-q").value=q;$("#ban-q").oninput=e=>{st.set("banq",e.target.value);tarjetas()};tarjetas();
   function tarjetas(){const q=($("#ban-q").value||"").toLowerCase(),el=$("#ban-tarjetas");el.innerHTML="";
-    const vis=rem.filter(r=>filtroBan==="todos"||(filtroBan==="pide"?(r.categoria==="pide"||tareasDe(r).length):filtroBan==="leer"?r.categoria==="leer":["info","ruido"].includes(r.categoria)))
+    const vis=rem.filter(r=>filtroBan==="todos"||(filtroBan==="personal"?r.cuenta==="personal":filtroBan==="pide"?(r.categoria==="pide"||tareasDe(r).length):filtroBan==="leer"?r.categoria==="leer":["info","ruido"].includes(r.categoria)))
       .filter(r=>!q||(r.nombre+" "+r.email+" "+r.resumen+" "+tareasDe(r).map(t=>tit(t)+" "+(t.texto||"")).join(" ")).toLowerCase().includes(q));
     if(!vis.length)el.innerHTML=`<div class="vacio">${rem.length?"Nada en este filtro":"Sin correos sin leer"}</div>`;
     vis.forEach(r=>{const c=document.createElement("div");c.className=`rem glass ${r.categoria}`;const n=(r.hilos||[]).length;
-      c.innerHTML=`<div class="top"><div><h3>${esc(r.nombre)}</h3><div class="em">${esc(r.email||"")} · ${n} ${n===1?"correo":"correos"}</div></div><span class="badge ${r.categoria}">${CAT[r.categoria]||r.categoria}</span></div><div class="res">${esc(r.resumen||"")}</div>`;
+      c.innerHTML=`<div class="top"><div><h3>${esc(r.nombre)}</h3><div class="em">${r.cuenta==="personal"?"🏠 personal · ":""}${esc(r.email||"")} · ${n} ${n===1?"correo":"correos"}</div></div><span class="badge ${r.categoria}">${CAT[r.categoria]||r.categoria}</span></div><div class="res">${esc(r.resumen||"")}</div>`;
       const ul=document.createElement("ul");ul.className="lista";tareasDe(r).forEach(t=>ul.appendChild(fila(t)));if(ul.children.length)c.appendChild(ul);
       c.insertAdjacentHTML("beforeend",`<div class="pie"><a href="https://mail.google.com/mail/u/0/#all/${encodeURIComponent((r.hilos||[])[0]||"")}" target="_blank" rel="noopener">${n>1?`Ver los ${n} correos`:"Ver el correo"}</a><button class="btn s">Marcar ${n>1?"leídos":"leído"} en Gmail</button></div>`);
       c.querySelector(".pie button").onclick=async()=>{c.style.opacity=.4;try{await encolar(r.hilos||[]);pend("correo",(r.hilos||[]).join(","),r.hilos||[]);panel.correo.remitentes=panel.correo.remitentes.filter(x=>x!==r);toast("✓ Se marcará leído en Gmail");pintarBandeja()}catch(e){c.style.opacity=1;toast(e.message)}};

@@ -305,6 +305,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
 </section>
 
 <section id="v-ban" hidden>
+  <div id="ban-borr"></div>
   <div class="panel glass" id="ban-hero"></div>
   <div class="panel glass" id="ban-avisos"></div>
   <div class="filtros" id="ban-filtros"></div>
@@ -393,6 +394,7 @@ function aplicarPend(p){const gen=Date.parse(p.generado||"")||0,corr=Date.parse(
     else if(x.k==="inicio"){const t=por(x.id);hecho=!t||(t.inicio||null)===x.v;if(!hecho&&!ref){if(x.v)t.inicio=x.v;else delete t.inicio}}
     else if(x.k==="nueva"){hecho=!!por(x.id);if(!hecho&&!ref)T.push({...x.v})}
     else if(x.k==="anuncio"){hecho=!(p.anuncios||[]).some(a=>a.id===x.id);if(!hecho&&!ref)p.anuncios=p.anuncios.filter(a=>a.id!==x.id)}
+    else if(x.k==="borr"){const b=(p.borradores||[]).find(y=>y.id===x.id);hecho=!b||b.estado!=="pendiente";if(!hecho&&!ref)b.estado=x.v}
     else if(x.k==="pregunta"){hecho=!(p.preguntas||[]).some(q=>q.id===x.id);if(!hecho&&!ref)p.preguntas=p.preguntas.filter(q=>q.id!==x.id)}
     else if(x.k==="correo"){const rs=(p.correo||{}).remitentes||[],quita=r=>(r.hilos||[]).length&&(r.hilos||[]).every(h=>x.v.includes(h));
       hecho=!rs.some(quita);if(!hecho&&!ref)p.correo.remitentes=rs.filter(r=>!quita(r))}
@@ -584,7 +586,26 @@ async function encolar(hilos,refrescar=false){await editarJSON("_sistema/correo_
 async function anuncioLeido(a){for(let i=0;i<3;i++){const f=await gh("_sistema/anuncios_leidos.json");const l=f?JSON.parse(unb64(f.content)):[];if(l.includes(a.id))break;l.push(a.id);
   try{await gh("_sistema/anuncios_leidos.json",{method:"PUT",body:JSON.stringify({message:"anuncio leído",content:b64(JSON.stringify(l,null,1)),...(f?{sha:f.sha}:{})})});break}catch(e){if(i==2)throw e}}
   if((a.hilos||[]).length)await encolar(a.hilos)}
-function pintarBandeja(){const co=panel.correo||{},rem=co.remitentes||[];
+// ---------- borradores (RASD R39–R41): nada sale sin que David confirme este texto exacto ----------
+const CANAL={gmail:"✉️ Correo",whatsapp:"💬 WhatsApp"};
+function pintarBorradores(){const bs=panel.borradores||[],el=$("#ban-borr");el.innerHTML="";if(!bs.length)return;
+  el.innerHTML=`<div class="cab" style="margin:0 4px 8px"><h2>Para enviar <span class="mu">${bs.filter(b=>b.estado==="pendiente").length}</span></h2><div class="mu">El sistema solo envía lo que confirmes aquí, tal cual lo ves. Si cambias algo, se envía tu versión.</div></div>`;
+  bs.forEach(b=>{const c=document.createElement("div");c.className="panel glass";const espera=b.estado==="pendiente",asuntoEd=b.canal==="gmail"&&!b.responde_a;
+    c.innerHTML=`<div class="top" style="display:flex;justify-content:space-between;gap:8px"><b>${CANAL[b.canal]||esc(b.canal)} · para ${esc((b.para||[]).join(", "))}</b><span class="mu">${espera?"Espera tu confirmación":"✓ Confirmado: enviándose"}</span></div>
+      <div class="mu" style="margin:4px 0 8px">${esc(b.motivo||"")}${b.responde_a||b.hilo?" · respuesta en el mismo hilo":""}</div>
+      ${b.canal==="gmail"?(asuntoEd&&espera?`<input type="text" class="b-as" value="${esc(b.asunto||"")}" placeholder="Asunto" style="margin-bottom:8px">`:`<div style="margin-bottom:8px"><b>Asunto:</b> ${esc(b.asunto||"(el del hilo)")}</div>`):""}
+      ${espera?`<textarea class="b-tx">${esc(b.texto||"")}</textarea>`:`<div style="white-space:pre-wrap">${esc(b.texto||"")}</div>`}
+      ${espera?`<div class="row" style="margin-top:10px"><button class="btn p s b-ok">Enviar</button><button class="btn s b-no">Descartar</button></div>`:""}`;
+    if(espera){const ok=c.querySelector(".b-ok");
+      ok.onclick=async()=>{if(!ok.dataset.seguro){ok.dataset.seguro=1;ok.textContent=`Sí, enviar a ${(b.para||[]).join(", ")}`;setTimeout(()=>{delete ok.dataset.seguro;ok.textContent="Enviar"},6000);return}
+        const texto=c.querySelector(".b-tx").value.trim(),asunto=asuntoEd?c.querySelector(".b-as").value.trim():(b.asunto||"");if(!texto)return toast("El texto está vacío");
+        c.style.opacity=.4;try{await editarJSON("_sistema/borradores.json",xs=>{const x=xs.find(y=>y.id===b.id);if(!x||x.estado!=="pendiente")throw new Error("Ese borrador ya no está pendiente; actualiza");
+          x.texto=texto;x.asunto=asunto;x.estado="confirmado";x.confirmado={fecha:iso(),campos:{canal:x.canal,para:x.para,asunto,texto,hilo:x.hilo||"",responde_a:x.responde_a||"",chat:x.chat||""}}},`borrador: ${b.id} confirmado por David`,[]);
+          pend("borr",b.id,"confirmado");b.estado="confirmado";b.texto=texto;b.asunto=asunto;toast("✓ Confirmado: se envía en unos minutos");pintarBorradores()}catch(e){c.style.opacity=1;toast(e.message)}};
+      c.querySelector(".b-no").onclick=async()=>{c.style.opacity=.4;try{await editarJSON("_sistema/borradores.json",xs=>{const x=xs.find(y=>y.id===b.id);if(x&&x.estado==="pendiente"){x.estado="descartado";x.descartado=iso()}},`borrador: ${b.id} descartado`,[]);
+          pend("borr",b.id,"descartado");panel.borradores=panel.borradores.filter(y=>y!==b);toast("Descartado: no se envía");pintarBorradores()}catch(e){c.style.opacity=1;toast(e.message)}}}
+    el.appendChild(c)})}
+function pintarBandeja(){pintarBorradores();const co=panel.correo||{},rem=co.remitentes||[];
   const tareasDe=r=>(r.tareas||[]).map(tarea).filter(Boolean),abiertasCo=rem.flatMap(tareasDe).filter(t=>t.estado==="abierta");
   const sig=abiertasCo.slice().sort(orden)[0],cuenta={};rem.forEach(r=>cuenta[r.categoria]=(cuenta[r.categoria]||0)+1);const tot=rem.length||1;
   $("#ban-hero").innerHTML=`<div class="hero"><div><div class="big">${abiertasCo.length}</div><div class="mu">${abiertasCo.length===1?"tarea abierta":"tareas abiertas"} en tus correos sin leer</div>
@@ -616,7 +637,7 @@ function pintarBandeja(){const co=panel.correo||{},rem=co.remitentes||[];
       c.insertAdjacentHTML("beforeend",`<div class="pie"><a href="https://mail.google.com/mail/u/0/#all/${encodeURIComponent((r.hilos||[])[0]||"")}" target="_blank" rel="noopener">${n>1?`Ver los ${n} correos`:"Ver el correo"}</a><button class="btn s">Marcar ${n>1?"leídos":"leído"} en Gmail</button></div>`);
       c.querySelector(".pie button").onclick=async()=>{c.style.opacity=.4;try{await encolar(r.hilos||[]);pend("correo",(r.hilos||[]).join(","),r.hilos||[]);panel.correo.remitentes=panel.correo.remitentes.filter(x=>x!==r);toast("✓ Se marcará leído en Gmail");pintarBandeja()}catch(e){c.style.opacity=1;toast(e.message)}};
       el.appendChild(c)})}
-  const nb=$('nav button[data-v="ban"]');nb.querySelector(".num")?.remove();const pend=an.length+(cuenta.pide||0);if(pend)nb.insertAdjacentHTML("beforeend",`<span class="num">${pend}</span>`)}
+  const nb=$('nav button[data-v="ban"]');nb.querySelector(".num")?.remove();const pend=an.length+(cuenta.pide||0)+(panel.borradores||[]).filter(b=>b.estado==="pendiente").length;if(pend)nb.insertAdjacentHTML("beforeend",`<span class="num">${pend}</span>`)}
 
 // ---------- metas ----------
 function pintarMetas(){const ms=panel.metas||[];$("#l-metas").innerHTML=ms.length?ms.map(m=>{const p=m.total?Math.round(m.hechas/m.total*100):0;

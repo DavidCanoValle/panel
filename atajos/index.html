@@ -10,28 +10,33 @@ a.b2{display:block;text-align:center;padding:.6rem;border:2px solid #f5b800;bord
 <h1>Atajos del sistema</h1>
 <p class="av">12/12: el repo se llama ahora <b>sistema-ia-personal</b>. Reinstala los que uses y borra los viejos.</p>
 <ol>
-<li>Abre esta página en <b>Safari</b> (no dentro de otra app). Toca el botón y luego <b>Descargar</b>.</li>
+<li>Abre esta página en <b>Safari</b> (no dentro de otra app). Toca el botón y confirma <b>Descargar</b>.</li>
 <li>Abre la descarga (flecha azul de Safari) → se abre Atajos.</li>
 <li>Te pide el token de GitHub: pega el mismo de siempre. Solo se guarda en tu iPhone.</li>
 </ol>
 <h2>🎙️ Capturar voz</h2>
 <p>Dictas y llega al Inbox como captura.</p>
 <a class="b" href="Capturar%20voz.shortcut" download type="application/octet-stream">Añadir «Capturar voz»</a>
-<a class="b2" href="shortcuts://import-shortcut?url=https%3A%2F%2Fdavidcanovalle.github.io%2Fpanel%2Fatajos%2FCapturar%2520voz.shortcut&name=Capturar%20voz">Si no funciona: abrir directo en Atajos</a>
 <h2>☀️ Empezar jornada</h2>
 <p>Abre la jornada. Escribe tu ánimo (1–10) y lo que quieras.</p>
 <a class="b" href="Empezar%20jornada.shortcut" download type="application/octet-stream">Añadir «Empezar jornada»</a>
-<a class="b2" href="shortcuts://import-shortcut?url=https%3A%2F%2Fdavidcanovalle.github.io%2Fpanel%2Fatajos%2FEmpezar%2520jornada.shortcut&name=Empezar%20jornada">Si no funciona: abrir directo en Atajos</a>
 <h2>🌙 Terminar jornada</h2>
 <p>Cierra la jornada con tu valoración del día.</p>
 <a class="b" href="Terminar%20jornada.shortcut" download type="application/octet-stream">Añadir «Terminar jornada»</a>
-<a class="b2" href="shortcuts://import-shortcut?url=https%3A%2F%2Fdavidcanovalle.github.io%2Fpanel%2Fatajos%2FTerminar%2520jornada.shortcut&name=Terminar%20jornada">Si no funciona: abrir directo en Atajos</a>
 <h2>💡 Idea para el sistema</h2>
 <p>Desde Compartir en un reel o enlace: llega como idea.</p>
 <a class="b" href="Idea%20para%20el%20sistema.shortcut" download type="application/octet-stream">Añadir «Idea para el sistema»</a>
-<a class="b2" href="shortcuts://import-shortcut?url=https%3A%2F%2Fdavidcanovalle.github.io%2Fpanel%2Fatajos%2FIdea%2520para%2520el%2520sistema.shortcut&name=Idea%20para%20el%20sistema">Si no funciona: abrir directo en Atajos</a>
-<h2>😴 Salud → vault</h2>
+<h2>😴 Salud</h2>
 <p>Manda sueño, pasos y ejercicio. Ponlo en una automatización al despertar.</p>
-<a class="b" href="Salud%20%E2%86%92%20vault.shortcut" download type="application/octet-stream">Añadir «Salud → vault»</a>
-<a class="b2" href="shortcuts://import-shortcut?url=https%3A%2F%2Fdavidcanovalle.github.io%2Fpanel%2Fatajos%2FSalud%2520%25E2%2586%2592%2520vault.shortcut&name=Salud%20%E2%86%92%20vault">Si no funciona: abrir directo en Atajos</a>
+<a class="b" href="Salud.shortcut" download type="application/octet-stream">Añadir «Salud»</a>
+<script>
+// Descarga como blob: así Safari pregunta «¿Descargar?» en vez de mostrar el archivo como texto.
+document.querySelectorAll('a.b').forEach(a=>a.addEventListener('click',async e=>{
+  e.preventDefault();const t=a.textContent;a.textContent='Descargando…';
+  try{const r=await fetch(a.getAttribute('href'),{cache:'no-store'});const b=new Blob([await r.arrayBuffer()],{type:'application/octet-stream'});
+    const u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download=decodeURIComponent(a.getAttribute('href'));document.body.appendChild(x);x.click();x.remove();
+    a.textContent='Descargado: ábrelo en Descargas (flecha azul)';setTimeout(()=>URL.revokeObjectURL(u),60000)}
+  catch(err){a.textContent=t;location.href=a.href}
+}));
+</script>
 </body></html>

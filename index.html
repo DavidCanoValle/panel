@@ -83,6 +83,7 @@ header .row{justify-content:space-between;flex-wrap:nowrap}
 .nota-lj{margin:8px 0 0;font-size:12.5px;color:var(--mu)}
 /* secciones */
 section[hidden]{display:none}
+#cola[hidden],#area[hidden],#chat[hidden]{display:none}
 .panel{border-radius:var(--r-xl);padding:14px;margin:0 0 14px}
 .panel>.cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 10px}
 .panel>.cab .n{font:600 14px var(--round);color:var(--mu);margin-left:6px}
@@ -272,7 +273,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
 <main>
 <header class="glass" id="cab">
   <div class="row"><div><h1 id="titulo">Mi jornada</h1><div class="mu" id="est">…</div><div class="mu salud" id="salud" hidden></div></div>
-    <div class="row" style="flex-wrap:nowrap"><span class="live" id="live">⏳ Procesando…</span><button class="mas" id="refr" aria-label="Actualizar">↻</button></div></div>
+    <div class="row" style="flex-wrap:nowrap"><span class="chip" id="cola" hidden></span><span class="live" id="live">⏳ Procesando…</span><button class="mas" id="refr" aria-label="Actualizar">↻</button></div></div>
   <div class="linea-wrap" id="linea-wrap" hidden role="button" tabindex="0" aria-expanded="false" title="Toca para ver el horario del plan">
     <div class="lj-txt" id="lj-a"></div><div class="linea" id="linea"></div>
     <div class="lj-txt" id="lj-b"></div><div class="tira" id="tira"></div>
@@ -284,11 +285,11 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
     <div>
       <div class="row" style="margin:0 0 12px"><button class="btn p" id="b-ini">☀️ Empiezo jornada</button><button class="btn" id="b-fin">🌙 Acabo jornada</button></div>
       <div class="panel glass" id="c-cap">
-        <div class="seg" id="modo"><button data-m="cap" class="on">Contar algo</button><button data-m="preg">Preguntar al sistema</button></div>
+        <div class="seg" id="modo"><button data-m="cap" class="on">Contar algo</button><button data-m="preg">Preguntar al sistema</button><button data-m="chat">💬 Chat</button></div>
         <div class="seg" id="area"><button data-a="" class="on">Auto</button><button data-a="academico">🎓 Uni</button><button data-a="personal">🌱 Personal</button></div>
         <textarea id="txt" placeholder="¿Qué está pasando?"></textarea>
         <div class="row" style="margin-top:10px"><button class="btn p" id="b-cap">Guardar</button><button class="btn" id="b-voz" type="button" data-s="idle">🎙️ Hablar</button><button class="btn" id="b-foto" type="button">📷 Foto</button><input type="file" id="foto" accept="image/*" capture="environment" hidden><button class="btn" id="b-psico">🧠 #psico</button><button class="btn" id="b-ubi" type="button" title="Compartir tu ubicación aproximada (~1 km)">📍 Aquí</button></div>
-        <div id="resps" style="margin-top:10px"></div>
+        <div id="resps" style="margin-top:10px"></div><div id="chat" hidden></div>
       </div>
       <div id="preguntas"></div>
       <div id="repaso"></div>
@@ -343,7 +344,8 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const limpio=s=>String(s??"").replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,"$1").replace(/\[\[([^\]]*)\]\]/g,(m,x)=>x.split("/").pop());
 let area="",modo="cap",panel=null,T=[],filtroBan="pide";
 const cfg=()=>({own:st.get("own"),rep:st.get("rep")||"vault-erasmus",tok:st.get("tok")});
-function toast(m,ms=2600){const t=$("#toast");t.textContent=m;t.classList.remove("on");void t.offsetWidth;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms)}
+let colaAviso=false;
+function toast(m,ms=2600){if(colaAviso){colaAviso=false;m="📴 Sin conexión: guardado, se envía al volver la red";ms=3600}const t=$("#toast");t.textContent=m;t.classList.remove("on");void t.offsetWidth;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms)}
 
 // ---------- GitHub ----------
 async function gh(path,opt={}){const c=cfg();if(!c.tok||!c.own)throw new Error("Configura la conexión en Ajustes");
@@ -359,7 +361,29 @@ function iso(){const d=new Date(),o=-d.getTimezoneOffset(),p=n=>String(Math.floo
 const hoyReal=()=>iso().slice(0,10);
 async function capturar(tipo,texto,extra="",meta={}){const t=iso(),nombre=`00-Inbox/${t.slice(0,16).replace(/[T:]/g,"-")}-${Math.random().toString(36).slice(2,6)}.md`;
   const fm=Object.entries({tipo,creado:t,origen:"panel",...(area?{area}:{}),...meta}).map(([k,v])=>`${k}: ${v}`).join("\n");
-  await gh(nombre,{method:"PUT",body:JSON.stringify({message:`captura: ${tipo}`,content:b64(`---\n${fm}\n---\n${texto}${extra}\n`)})});vigilar()}
+  if(await subir(nombre,`captura: ${tipo}`,b64(`---\n${fm}\n---\n${texto}${extra}\n`)))vigilar()}
+
+// ---------- cola sin conexión (RASD R25, R43) ----------
+// Sin red, cada archivo de captura (texto, foto, audio) se guarda aquí en orden y se sube al volver la conexión.
+// El `creado:` es el de la captura, no el de la subida, así que el sistema sabe cuándo la contó David.
+const COLA=()=>{try{return JSON.parse(st.get("cola")||"[]")}catch{return[]}};
+const sinRed=e=>!navigator.onLine||e instanceof TypeError;
+/** Sube un archivo nuevo; sin conexión lo deja en la cola. Devuelve true si se subió ya. */
+async function subir(path,msg,content){if(COLA().length){aCola(path,msg,content,navigator.onLine);vaciarCola();return false}
+  try{await gh(path,{method:"PUT",body:JSON.stringify({message:msg,content})});return true}
+  catch(e){if(!sinRed(e))throw e;aCola(path,msg,content);return false}}
+function aCola(path,msg,content,callado){const c=COLA();c.push({path,msg,content});
+  try{localStorage.setItem("cola",JSON.stringify(c))}catch{throw new Error("Sin conexión y sin espacio para guardarla")}colaAviso=!callado;pintarCola()}
+let vaciando=false;
+async function vaciarCola(){if(vaciando||!navigator.onLine)return;vaciando=true;let n=0;
+  try{for(let c=COLA();c.length;c=COLA()){const x=c[0];
+      try{await gh(x.path,{method:"PUT",body:JSON.stringify({message:x.msg+" (sin conexión)",content:x.content})})}
+      catch(e){if(sinRed(e))break;if(e.status!==422)throw e}   // 422 = ya existe: se subió antes
+      st.set("cola",JSON.stringify(COLA().slice(1)));n++}}
+  catch(e){toast("Cola: "+e.message)}finally{vaciando=false;pintarCola()}
+  if(n){toast(`📤 ${n} captura${n>1?"s":""} sin conexión enviada${n>1?"s":""}`);vigilar()}}
+function pintarCola(){const n=COLA().filter(x=>x.path.endsWith(".md")).length,b=$("#cola");if(!b)return;b.hidden=!n;b.textContent=`📴 ${n} en cola`}
+addEventListener("online",vaciarCola);setInterval(()=>COLA().length&&vaciarCola(),6e4);
 
 // ---------- fechas y reparto en paneles (mismo criterio que generar_panel.py) ----------
 const H=()=>(panel&&panel.dia_jornada)||hoyReal();
@@ -573,6 +597,50 @@ function pintarPreguntas(){const el=$("#preguntas"),qs=(panel.preguntas||[]);el.
       pend("pregunta",q.id,1);panel.preguntas=panel.preguntas.filter(x=>x!==q);d.remove();toast("Respondido: "+v);vigilar()}catch(e){d.style.opacity=1;toast(e.message)}};
     d.querySelectorAll("button:not([data-otra])").forEach(b=>b.onclick=()=>resp(b.textContent));
     d.querySelector("[data-otra]").onclick=()=>{const v=prompt(q.texto);if(v&&v.trim())resp(v.trim())};el.appendChild(d)})}
+// ---------- chat al momento (RASD R26, NF1) ----------
+// Lo sencillo lo contesta al momento un modelo de Groq (la misma clave que la voz) con el estado del panel.
+// Lo que hay que hacer (apuntar, cambiar, preparar un mensaje) o buscar en clases y PDFs se manda al sistema
+// como captura o consulta, que lo hace Claude en su ciclo. Salud y notas del psicólogo no salen del vault.
+// Nada se envía a terceros desde aquí: los borradores se confirman en la Bandeja.
+const CRISIS=/suicid|matarme|quitarme la vida|no quiero (vivir|existir|seguir)|autolesi|hacerme da[ñn]o|cortarme|desaparecer para siempre/i;
+const RECURSOS="Me importa cómo estás. ¿Estás a salvo ahora mismo? Si puedes, habla hoy con alguien de confianza. Si estás en peligro: 112 (Italia y España). Telefono Amico: 02 2327 2327 · Samaritans Onlus: 06 77208977 · España: 024. También el Counselling Psicológico del PoliMi. Le paso esto al psicólogo del sistema.";
+const CHAT=()=>{try{return JSON.parse(st.get("chat")||"[]")}catch{return[]}};
+const guardarChat=c=>st.set("chat",JSON.stringify(c.slice(-40)));
+function contextoChat(){const P=panel||{},ab=abiertas().slice().sort(orden).slice(0,25);
+  return JSON.stringify({ahora:iso(),dia_jornada:P.dia_jornada,jornada_abierta:!!P.jornada_actual,
+    plan:{jornada:(P.plan||{}).jornada,bloques:((P.plan||{}).bloques||[]).map(b=>{const t=tarea(b.id);return{tarea:t?limpio(tit(t)):b.id,rol:b.rol,min:b.min,nota:limpio(b.nota||""),hecha:t?.estado==="hecha"}})},
+    tareas_abiertas:ab.map(t=>({titulo:limpio(tit(t)),limite:t.limite,inicio:t.inicio,prioridad:t.prioridad,area:t.area,asig:t.asig})),
+    anuncios:(P.anuncios||[]).slice(0,8).map(a=>({texto:limpio(a.texto||a.titulo||""),fecha:a.fecha})),
+    respuestas_recientes:(P.respuestas||[]).slice(-3).map(r=>({p:r.pregunta,r:limpio(r.respuesta||"")})),
+    borradores_pendientes:(P.borradores||[]).filter(b=>b.estado==="pendiente").map(b=>({canal:b.canal,para:b.para})),
+    tarjetas_hoy:(P.tarjetas_hoy||[]).length})}
+const CHAT_SIS=`Eres el asistente personal de David (estudiante Erasmus en el Politecnico di Milano). Hablas en español, corto y directo, sin relleno.
+Respondes al momento con el ESTADO que te paso (plan de la jornada, tareas, anuncios). No inventes datos: si algo no está en el estado, dilo y deriva.
+Devuelve SOLO JSON: {"respuesta":"…","accion":null|"capturar"|"consultar","texto":"…"}
+- "capturar": David te cuenta algo que el sistema debe guardar o hacer (apuntar una tarea o evento, cambiar el plan, preparar un correo o un WhatsApp, cómo se siente). "texto" = lo que contó, en primera persona y completo. En "respuesta" di que se lo pasas al sistema.
+- "consultar": pregunta sobre el CONTENIDO de una asignatura (qué entra, qué dijo el profesor, un concepto) que no se responde con el estado. "texto" = la pregunta literal. Di que la respuesta con fuente llega en unos minutos.
+- null: lo has respondido tú con el estado.
+Nunca digas que has enviado nada a nadie: los mensajes los confirma David en la Bandeja.`;
+async function chatear(v){const c=CHAT();c.push({de:"yo",t:v,h:iso()});guardarChat(c);pintarChat();
+  let r;
+  if(CRISIS.test(v)){r={respuesta:RECURSOS,accion:"capturar",texto:v+" #psico"}}
+  else{try{const hist=c.slice(-10,-1).map(m=>({role:m.de==="yo"?"user":"assistant",content:m.t}));
+      const g=await groq("chat/completions",{model:st.get("groqModel")||"llama-3.3-70b-versatile",temperature:0.2,response_format:{type:"json_object"},
+        messages:[{role:"system",content:CHAT_SIS+"\nESTADO:\n"+contextoChat()},...hist,{role:"user",content:v}]},true);
+      r=JSON.parse(g.choices[0].message.content||"{}")}
+    catch(e){r={respuesta:`No puedo contestar al momento (${e.message}). Se lo paso al sistema.`,accion:"capturar",texto:v}}}
+  let nota="";
+  try{if(r.accion==="capturar"){await capturar("texto",(r.texto||v).trim(),"",{via:"chat"});nota="📥 Pasado al sistema"}
+    else if(r.accion==="consultar"){const q=(r.texto||v).trim();await capturar("pregunta",q,"",{via:"chat"});const p=JSON.parse(st.get("consultas")||"[]");p.push(q);st.set("consultas",JSON.stringify(p));nota="🔎 Consulta enviada: la respuesta sale en «Preguntar al sistema»"}}
+  catch(e){nota="⚠️ "+e.message}
+  if(colaAviso){colaAviso=false;nota="📴 Sin conexión: guardado, se envía al volver la red"}
+  const c2=CHAT();c2.push({de:"sis",t:String(r.respuesta||"…"),nota,h:iso()});guardarChat(c2);pintarChat()}
+function pintarChat(){const el=$("#chat");if(!el||el.hidden)return;const c=CHAT().slice(-20),bp=((panel||{}).borradores||[]).filter(b=>b.estado==="pendiente").length;
+  el.innerHTML=(c.length?"":`<div class="mu">Pregúntame por tu día, tus tareas o cuéntame algo. Lo que haya que hacer se lo paso al sistema.</div>`)+
+    c.map(m=>`<div class="resp" style="${m.de==="yo"?"margin-left:18%;text-align:right":"margin-right:10%"}"><div class="${m.de==="yo"?"q":"a"}">${esc(m.t)}</div>${m.nota?`<div class="f">${esc(m.nota)}</div>`:""}</div>`).join("")+
+    (bp?`<div class="row" style="margin-top:8px"><span class="mu">📤 ${bp} mensaje${bp>1?"s":""} esperando tu confirmación</span><button class="btn s" id="chat-ban">Revisar y enviar</button></div>`:"")+
+    (c.length?`<div class="row" style="margin-top:6px"><button class="btn s" id="chat-borrar">Vaciar chat</button></div>`:"");
+  $("#chat-ban")&&($("#chat-ban").onclick=()=>irA("ban"));$("#chat-borrar")&&($("#chat-borrar").onclick=()=>{st.del("chat");pintarChat()});el.lastElementChild?.scrollIntoView?.({block:"nearest"})}
 function pintarRespuestas(){const rs=(panel.respuestas||[]).slice().reverse(),conR=rs.filter(r=>r.respuesta),pendS=rs.filter(r=>!r.respuesta).map(r=>r.pregunta);
   const conocidas=new Set(rs.map(r=>r.pregunta));const loc=JSON.parse(st.get("consultas")||"[]").filter(p=>!conocidas.has(p));st.set("consultas",JSON.stringify(loc));
   const quedan=[...loc,...pendS],hace12=Date.now()-12*36e5;
@@ -664,7 +732,7 @@ function pintarJornadas(){const DS=["domingo","lunes","martes","miércoles","jue
 function aplanar(p){const out=[],v=new Set();for(const src of [p.paneles||{},p.completadas||{}])for(const k in src)for(const t of src[k])if(!v.has(t.id)){v.add(t.id);out.push({...t})}return out}
 function pintar(p){p=structuredClone(p);panel=p;T=aplanar(p);aplicarPend(p);const j=p.jornada_actual;
   $("#est").textContent=j?`Jornada desde las ${j.inicio.slice(11,16)}${p.ritmo&&p.ritmo.fin_habitual?` · sueles acabar a las ${p.ritmo.fin_habitual}`:""}`:"Sin jornada abierta";
-  pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRepaso();pintarRespuestas();pintarBandeja();pintarMetas();pintarJornadas()}
+  pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRepaso();pintarRespuestas();pintarChat();pintarBandeja();pintarMetas();pintarJornadas()}
 function pintarSalud(s){const el=$("#salud");if(!s||!s.fecha){el.hidden=true;return}
   const reciente=(Date.now()-new Date(s.fecha+"T12:00"))<2*864e5,m=Math.round((s.horas||0)*60),p=[];
   if(s.horas!=null)p.push(`😴 Dormiste ${Math.floor(m/60)} h${m%60?` ${String(m%60).padStart(2,"0")}′`:""}${s.dormir&&s.despertar?` (${s.dormir}–${s.despertar})`:""}`);
@@ -719,11 +787,12 @@ $("#b-ini").onclick=()=>hojaAnimo("inicio");$("#b-fin").onclick=()=>hojaAnimo("f
 
 // ---------- captura ----------
 $("#b-cap").onclick=async()=>{const v=$("#txt").value.trim();if(!v)return;try{
+  if(modo==="chat"){$("#txt").value="";await chatear(v);return}
   if(modo==="preg"){await capturar("pregunta",v);const p=JSON.parse(st.get("consultas")||"[]");p.push(v);st.set("consultas",JSON.stringify(p));pintarRespuestas();toast("Preguntado: la respuesta aparece aquí")}
   else{await capturar("texto",v);toast("✓ Capturado")}$("#txt").value=""}catch(e){toast(e.message)}};
 $$("#modo button").forEach(b=>b.onclick=()=>{modo=b.dataset.m;$$("#modo button").forEach(x=>x.classList.toggle("on",x===b));
-  $("#txt").placeholder=modo==="preg"?"¿Qué entra en el escrito de Embedded?":"¿Qué está pasando?";$("#b-cap").textContent=modo==="preg"?"Preguntar":"Guardar";
-  $("#area").hidden=$("#b-foto").hidden=$("#b-psico").hidden=modo==="preg";pintarRespuestas()});
+  $("#txt").placeholder={preg:"¿Qué entra en el escrito de Embedded?",chat:"Escríbeme o pulsa 🎙️"}[modo]||"¿Qué está pasando?";$("#b-cap").textContent={preg:"Preguntar",chat:"Enviar"}[modo]||"Guardar";
+  $("#area").hidden=$("#b-foto").hidden=$("#b-psico").hidden=$("#b-ubi").hidden=modo!=="cap";$("#resps").hidden=modo==="chat";$("#chat").hidden=modo!=="chat";pintarRespuestas();pintarChat()});
 // 📍 ubicación aproximada, solo cuando David la comparte (RASD R11): 2 decimales ≈ 1 km
 $("#b-ubi").onclick=()=>{if(!navigator.geolocation)return toast("Este navegador no da la ubicación");toast("Buscando ubicación…");
   navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude.toFixed(2),lon=p.coords.longitude.toFixed(2),txt=$("#txt").value.trim();
@@ -735,7 +804,7 @@ $("#foto").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("Subi
   const img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=URL.createObjectURL(f)});const s=Math.min(1,1600/Math.max(img.width,img.height));
   const cv=document.createElement("canvas");cv.width=img.width*s;cv.height=img.height*s;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
   const data=cv.toDataURL("image/jpeg",.8).split(",")[1],n=`foto-${Date.now()}.jpg`;
-  try{await gh(`00-Inbox/adjuntos/${n}`,{method:"PUT",body:JSON.stringify({message:"captura: foto",content:data})});
+  try{await subir(`00-Inbox/adjuntos/${n}`,"captura: foto",data);
     await capturar("foto",$("#txt").value.trim()||"Foto",`\n![[${n}]]`);$("#txt").value="";toast("✓ Foto capturada")}catch(er){toast(er.message)}};
 $$("#area button").forEach(b=>b.onclick=()=>{area=b.dataset.a;$$("#area button").forEach(x=>x.classList.toggle("on",x===b))});
 
@@ -780,11 +849,11 @@ async function limpiar(t){try{const r=await groq("chat/completions",{model:st.ge
   catch(e){toast("Sin limpieza ("+e.message+"): texto literal");return t}}
 async function guardarAudio(blob,motivo){const ext=blob.type.includes("mp4")?"m4a":"webm",n=`voz-${Date.now()}.${ext}`;
   const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(",")[1]);fr.readAsDataURL(blob)});
-  await gh(`00-Inbox/adjuntos/${n}`,{method:"PUT",body:JSON.stringify({message:"captura: audio",content:data})});
+  await subir(`00-Inbox/adjuntos/${n}`,"captura: audio",data);
   await capturar("audio",`Nota de voz sin transcribir (${motivo})`,`\n![[${n}]]`)}
 async function finVoz(){const blob=new Blob(trozos,{type:rec.mimeType||"audio/mp4"});vozEstado("work");
   try{const crudo=await transcribir(blob);if(!crudo){toast("No se oyó nada");return}
-    const lim=await limpiar(crudo);const t=$("#txt");t.value=(t.value.trim()?t.value.trim()+"\n":"")+lim;t.focus();toast("✓ Revísalo y pulsa Guardar")}
+    const lim=await limpiar(crudo);if(modo==="chat"){await chatear(lim);return}const t=$("#txt");t.value=(t.value.trim()?t.value.trim()+"\n":"")+lim;t.focus();toast("✓ Revísalo y pulsa Guardar")}
   catch(e){try{await guardarAudio(blob,e.message);toast("No pude transcribir: audio guardado en el Inbox")}catch(e2){toast("Error: "+e.message+" / "+e2.message)}}
   finally{vozEstado("idle")}}
 $("#b-voz").onclick=async()=>{const b=vozTxt();if(b.dataset.s==="rec"){rec.stop();return}
@@ -801,6 +870,7 @@ vozEstado("idle");
 // ---------- arranque ----------
 irA(cfg().tok?(st.get("vista")||"hoy"):"cfg");cargar();
 const fg=st.get("foco");if(fg)setTimeout(()=>{try{const f=JSON.parse(fg),t=tarea(f.id);if(t)correr(t,f)}catch{}},1500);
+pintarCola();vaciarCola();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body></html>

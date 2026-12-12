@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Jornada",
+    "slug": "jornada",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.davidcanovalle.jornada",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Para dictar capturas y hablar con el chat.",
+        "NSCameraUsageDescription": "Para capturar fotos de apuntes o pizarras.",
+        "NSPhotoLibraryUsageDescription": "Para adjuntar fotos a una captura.",
+        "NSLocationWhenInUseUsageDescription": "Solo cuando pulsas «📍 Aquí» o reajustas un viaje (aprox. 1 km).",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
+  }
+}

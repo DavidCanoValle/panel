@@ -287,7 +287,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
         <div class="seg" id="modo"><button data-m="cap" class="on">Contar algo</button><button data-m="preg">Preguntar al sistema</button></div>
         <div class="seg" id="area"><button data-a="" class="on">Auto</button><button data-a="academico">🎓 Uni</button><button data-a="personal">🌱 Personal</button></div>
         <textarea id="txt" placeholder="¿Qué está pasando?"></textarea>
-        <div class="row" style="margin-top:10px"><button class="btn p" id="b-cap">Guardar</button><button class="btn" id="b-voz" type="button" data-s="idle">🎙️ Hablar</button><button class="btn" id="b-foto" type="button">📷 Foto</button><input type="file" id="foto" accept="image/*" capture="environment" hidden><button class="btn" id="b-psico">🧠 #psico</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn p" id="b-cap">Guardar</button><button class="btn" id="b-voz" type="button" data-s="idle">🎙️ Hablar</button><button class="btn" id="b-foto" type="button">📷 Foto</button><input type="file" id="foto" accept="image/*" capture="environment" hidden><button class="btn" id="b-psico">🧠 #psico</button><button class="btn" id="b-ubi" type="button" title="Compartir tu ubicación aproximada (~1 km)">📍 Aquí</button></div>
         <div id="resps" style="margin-top:10px"></div>
       </div>
       <div id="preguntas"></div>
@@ -542,7 +542,7 @@ function tic(){if(!foco)return;const{f}=foco,pas=(Date.now()-f.ini)/1e3,rest=Mat
 function preguntaFin(){const{t,f}=foco,real=Math.max(1,Math.round((Date.now()-f.ini)/6e4));
   $("#foco-in").innerHTML=`<div class="que">${esc(limpio(tit(t)))}</div>${det(t)?`<div class="mu fdet">${esc(limpio(det(t)))}</div>`:""}<p class="mu">Llevas ${real}′ (estimado ${f.est}′)</p>
    <div class="row"><button class="btn p" id="f-ok">✅ Hecha</button><button class="btn" id="f-10">➕ 10′ más</button><button class="btn" id="f-dej">⏸ La dejo</button></div>`;
-  const reg=async()=>{try{await editarJSON("_sistema/foco.json",rs=>{rs.push({id:t.id,asig:t.asig||"",tipo:t.tipo||"",estimado:f.est,real,fecha:hoyReal()})},"foco: tiempo real",[])}catch(e){toast(e.message)}};
+  const reg=async()=>{try{await editarJSON("_sistema/foco.json",rs=>{rs.push({id:t.id,asig:t.asig||"",tipo:t.tipo||"",estimado:f.est,real,fecha:hoyReal(),hora:new Date(Date.now()-real*6e4).toTimeString().slice(0,5)})},"foco: tiempo real",[])}catch(e){toast(e.message)}};
   $("#f-ok").onclick=async()=>{cerrarFoco();await reg();try{await setHecha(t,true);toast("✓ Hecha en "+real+"′");pintarTareas()}catch(e){toast(e.message)}};
   $("#f-10").onclick=()=>{f.dur=(Date.now()-f.ini)/6e4+10;st.set("foco",JSON.stringify(f));correr(t,f)};
   $("#f-dej").onclick=async()=>{cerrarFoco();await reg();toast("Tiempo guardado")}}
@@ -705,6 +705,11 @@ $("#b-cap").onclick=async()=>{const v=$("#txt").value.trim();if(!v)return;try{
 $$("#modo button").forEach(b=>b.onclick=()=>{modo=b.dataset.m;$$("#modo button").forEach(x=>x.classList.toggle("on",x===b));
   $("#txt").placeholder=modo==="preg"?"¿Qué entra en el escrito de Embedded?":"¿Qué está pasando?";$("#b-cap").textContent=modo==="preg"?"Preguntar":"Guardar";
   $("#area").hidden=$("#b-foto").hidden=$("#b-psico").hidden=modo==="preg";pintarRespuestas()});
+// 📍 ubicación aproximada, solo cuando David la comparte (RASD R11): 2 decimales ≈ 1 km
+$("#b-ubi").onclick=()=>{if(!navigator.geolocation)return toast("Este navegador no da la ubicación");toast("Buscando ubicación…");
+  navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude.toFixed(2),lon=p.coords.longitude.toFixed(2),txt=$("#txt").value.trim();
+    try{await capturar("ubicacion",txt||"Estoy aquí",`\n\n📍 ${lat}, ${lon}`,{lat,lon});$("#txt").value="";toast("📍 Ubicación enviada (aprox. 1 km)")}catch(e){toast(e.message)}},
+   e=>toast("Sin permiso de ubicación: "+e.message),{enableHighAccuracy:false,timeout:15000,maximumAge:3e5})};
 $("#b-psico").onclick=()=>{const t=$("#txt");if(!t.value.includes("#psico"))t.value+=(t.value?" ":"")+"#psico";t.focus()};
 $("#b-foto").onclick=()=>$("#foto").click();
 $("#foto").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("Subiendo foto…");

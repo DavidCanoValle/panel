@@ -291,6 +291,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
         <div id="resps" style="margin-top:10px"></div>
       </div>
       <div id="preguntas"></div>
+      <div id="repaso"></div>
     </div>
     <div class="panel glass" id="p-hoy-a"></div>
   </div>
@@ -663,7 +664,7 @@ function pintarJornadas(){const DS=["domingo","lunes","martes","miércoles","jue
 function aplanar(p){const out=[],v=new Set();for(const src of [p.paneles||{},p.completadas||{}])for(const k in src)for(const t of src[k])if(!v.has(t.id)){v.add(t.id);out.push({...t})}return out}
 function pintar(p){p=structuredClone(p);panel=p;T=aplanar(p);aplicarPend(p);const j=p.jornada_actual;
   $("#est").textContent=j?`Jornada desde las ${j.inicio.slice(11,16)}${p.ritmo&&p.ritmo.fin_habitual?` · sueles acabar a las ${p.ritmo.fin_habitual}`:""}`:"Sin jornada abierta";
-  pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRespuestas();pintarBandeja();pintarMetas();pintarJornadas()}
+  pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRepaso();pintarRespuestas();pintarBandeja();pintarMetas();pintarJornadas()}
 function pintarSalud(s){const el=$("#salud");if(!s||!s.fecha){el.hidden=true;return}
   const reciente=(Date.now()-new Date(s.fecha+"T12:00"))<2*864e5,m=Math.round((s.horas||0)*60),p=[];
   if(s.horas!=null)p.push(`😴 Dormiste ${Math.floor(m/60)} h${m%60?` ${String(m%60).padStart(2,"0")}′`:""}${s.dormir&&s.despertar?` (${s.dormir}–${s.despertar})`:""}`);
@@ -685,6 +686,24 @@ function vigilar(){if(vig)return;let gen=panel&&panel.generado,t0=Date.now();$("
   function fin(){clearInterval(vig);vig=null;$("#live").classList.remove("on")}}
 
 // ---------- hojas ----------
+// ---------- repaso con FSRS (RASD R21d): reaprendizaje sucesivo, una fallada vuelve al final hasta acertarla ----------
+function pintarRepaso(){const ts=panel.tarjetas_hoy||[],el=$("#repaso");if(!el)return;
+  el.innerHTML=ts.length?`<div class="panel glass" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center"><div><b>🃏 Repaso</b> <span class="mu">${ts.length} ${ts.length===1?"tarjeta":"tarjetas"} · ${[...new Set(ts.map(t=>t.asig))].join(", ")}</span></div><button class="btn p s" id="b-rep">Repasar</button></div></div>`:"";
+  if(ts.length)$("#b-rep").onclick=()=>repasar(ts.slice())}
+function repasar(cola){const ses=iso(),log=[],fallo=new Set();let t;
+  const guardar=async()=>{if(!log.length)return cerrarHoja();
+    try{await editarJSON("_sistema/tarjetas_repasos.json",xs=>{xs.push(...log)},`repaso: ${log.filter(x=>!x.reintento).length} tarjetas`,[]);
+      const hechas=new Set(log.map(x=>x.id));panel.tarjetas_hoy=(panel.tarjetas_hoy||[]).filter(x=>!hechas.has(x.id));toast("✓ Repaso guardado")}catch(e){toast(e.message)}
+    cerrarHoja();pintarRepaso()};
+  const sig=()=>{t=cola.shift();if(!t)return guardar();
+    hoja(`<div class="mu">${esc(t.asig)} · quedan ${cola.length+1}${fallo.has(t.id)?" · otra vez":""}</div><h2 style="margin:8px 0 14px">${esc(t.frente)}</h2>
+      <div id="r-dorso" hidden><div style="white-space:pre-wrap;margin-bottom:6px">${esc(t.dorso)}</div><div class="mu">Fuente: ${esc(t.fuente)}</div>
+       <div class="row" style="margin-top:14px"><button class="btn s" data-n="1">Otra vez</button><button class="btn s" data-n="2">Difícil</button><button class="btn p s" data-n="3">Bien</button><button class="btn s" data-n="4">Fácil</button></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn p" id="r-ver">Ver respuesta</button><button class="btn" id="r-fin">Terminar</button></div>`,()=>{
+      $("#r-ver").onclick=()=>{$("#r-dorso").hidden=false;$("#r-ver").hidden=true};$("#r-fin").onclick=guardar;
+      $$("#r-dorso [data-n]").forEach(b=>b.onclick=()=>{const n=+b.dataset.n;log.push({id:t.id,nota:n,fecha:iso(),sesion:ses,...(fallo.has(t.id)?{reintento:true}:{})});
+        if(n===1){fallo.add(t.id);cola.push(t)}sig()})})};
+  sig()}
 function hoja(html,init){$("#hoja").innerHTML=html;$("#velo").classList.add("on");$$("#hoja [data-cerrar]").forEach(b=>b.onclick=cerrarHoja);init&&init()}
 function cerrarHoja(){$("#velo").classList.remove("on")}
 $("#velo").onclick=e=>{if(e.target.id==="velo")cerrarHoja()};

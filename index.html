@@ -84,6 +84,7 @@ header .row{justify-content:space-between;flex-wrap:nowrap}
 /* secciones */
 section[hidden]{display:none}
 #cola[hidden],#area[hidden],#chat[hidden]{display:none}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .panel{border-radius:var(--r-xl);padding:14px;margin:0 0 14px}
 .panel>.cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 10px}
 .panel>.cab .n{font:600 14px var(--round);color:var(--mu);margin-left:6px}
@@ -614,7 +615,7 @@ function contextoChat(){const P=panel||{},ab=abiertas().slice().sort(orden).slic
     anuncios:(P.anuncios||[]).slice(0,8).map(a=>({texto:limpio(a.texto||a.titulo||""),fecha:a.fecha})),
     respuestas_recientes:(P.respuestas||[]).slice(-3).map(r=>({p:r.pregunta,r:limpio(r.respuesta||"")})),
     borradores_pendientes:(P.borradores||[]).filter(b=>b.estado==="pendiente").map(b=>({canal:b.canal,para:b.para})),
-    tarjetas_hoy:(P.tarjetas_hoy||[]).length})}
+    tarjetas_hoy:(P.tarjetas_hoy||[]).length,viaje:P.viaje||null})}
 const CHAT_SIS=`Eres el asistente personal de David (estudiante Erasmus en el Politecnico di Milano). Hablas en español, corto y directo, sin relleno.
 Respondes al momento con el ESTADO que te paso (plan de la jornada, tareas, anuncios). No inventes datos: si algo no está en el estado, dilo y deriva.
 Devuelve SOLO JSON: {"respuesta":"…","accion":null|"capturar"|"consultar","texto":"…"}
@@ -644,7 +645,20 @@ function pintarChat(){const el=$("#chat");if(!el||el.hidden)return;const c=CHAT(
   $("#chat-ban")&&($("#chat-ban").onclick=()=>irA("ban"));$("#chat-borrar")&&($("#chat-borrar").onclick=()=>{st.del("chat");pintarChat()});el.lastElementChild?.scrollIntoView?.({block:"nearest"})}
 // ---------- mensajes sin contestar y recomendaciones (RASD R37) ----------
 function hace(h){const m=Math.round((Date.now()-Date.parse(h))/6e4);return m<60?`hace ${m}′`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`}
-function pintarRecos(){const el=$("#recos");if(!el)return;const ms=panel.mensajes||[],rs=panel.recomendaciones||[];el.innerHTML="";
+// ---------- modo viaje (RASD R38): itinerario del día con enlaces a Google Maps (sin API) ----------
+const MAPS=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q),RUTA=q=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(q);
+function htmlViaje(){const v=panel.viaje;if(!v)return"";const hoy=hoyReal(),ps=(v.paradas||[]).filter(q=>q.estado!=="quitada"&&q.dia===hoy);
+  return`<div class="panel glass" style="margin-top:12px"><h2>✈️ ${esc(v.destino)} <span class="mu">${v.desde===v.hasta?"hoy":`${v.desde.slice(8)}/${v.desde.slice(5,7)}–${v.hasta.slice(8)}/${v.hasta.slice(5,7)}`}</span></h2>
+    ${ps.length?ps.map(q=>`<div class="resp" style="${q.estado==="hecha"?"opacity:.5":""}"><div class="q">${esc(q.hora||"")} ${esc(q.lugar)}</div>${q.nota?`<div class="a">${esc(q.nota)}</div>`:""}
+      <div class="row" style="margin-top:6px"><a class="btn s" href="${RUTA(q.lugar)}" target="_blank" rel="noopener">🧭 Cómo llegar</a><a class="btn s" href="${MAPS(q.lugar)}" target="_blank" rel="noopener">📍 Mapa y reseñas</a>${q.enlace?`<a class="btn s" href="${esc(q.enlace)}" target="_blank" rel="noopener">🔗</a>`:""}</div>${q.fuente?`<div class="f">${esc(q.fuente)}</div>`:""}</div>`).join(""):`<div class="mu">Hoy no hay paradas apuntadas.</div>`}
+    <div class="row" style="margin-top:8px"><button class="btn s" id="v-reaj">🔁 Reajustar</button><a class="btn s" href="${MAPS("qué ver cerca "+v.destino)}" target="_blank" rel="noopener">🔎 Cerca</a></div></div>`}
+function pintarRecos(){const el=$("#recos");if(!el)return;const ms=panel.mensajes||[],rs=panel.recomendaciones||[];el.innerHTML=htmlViaje();
+  $("#v-reaj")&&($("#v-reaj").onclick=()=>hoja(`<h2>Reajustar el viaje</h2><textarea id="h-txt" placeholder="Llueve, vamos tarde, ¿dónde comemos cerca?, cierra a las 18…"></textarea>
+    <label class="mu" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="h-ubi" checked> Mandar mi ubicación aproximada (≈1 km)</label>
+    <div class="row" style="margin-top:12px"><button class="btn p" id="h-ok">Pedir reajuste</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{
+    $("#h-ok").onclick=async()=>{const v=$("#h-txt").value.trim()||"Reajusta el plan de hoy";$("#h-ok").disabled=true;
+      const enviar=async(extra="",meta={})=>{try{await capturar("viaje",v,extra,{viaje:panel.viaje.id,...meta});cerrarHoja();toast("🔁 Pedido: el plan del viaje se reajusta en unos minutos")}catch(e){$("#h-ok").disabled=false;toast(e.message)}};
+      if($("#h-ubi").checked&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{const lat=p.coords.latitude.toFixed(2),lon=p.coords.longitude.toFixed(2);enviar(`\n\n📍 ${lat}, ${lon}`,{lat,lon})},()=>enviar(),{timeout:10000,maximumAge:3e5});else enviar()}}));
   if(rs.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💡 Recomendaciones</h2>${rs.map(r=>`<div class="resp"><div class="q">${esc(r.texto)}</div><div class="f">${esc(r.porque||"")}</div>${r.tarea?`<div class="row" style="margin-top:6px"><button class="btn s" data-trocear="${esc(r.tarea)}">✂️ Trocear</button></div>`:""}</div>`).join("")}</div>`);
   if(ms.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💬 Te escriben <span class="mu">${ms.length}</span></h2><div class="mu">WhatsApp sin contestar (48 h). «Preparar» deja un borrador para que lo confirmes.</div>${ms.map((m,i)=>`<div class="resp"><div class="q">${esc(m.nombre)}${m.grupo?` · ${esc(m.de)}`:""} <span class="mu">${hace(m.hora)}</span></div><div class="a">${esc(m.texto)}</div><div class="row" style="margin-top:6px"><button class="btn s" data-prep="${i}">✍️ Preparar respuesta</button></div></div>`).join("")}</div>`);
   el.querySelectorAll("[data-trocear]").forEach(b=>b.onclick=async()=>{const t=tarea(b.dataset.trocear);b.disabled=true;try{await capturar("trocear",`Trocear: ${t?tit(t):b.dataset.trocear}`,"",{id:b.dataset.trocear});toast("✂️ Pedido: el planificador la trocea")}catch(e){b.disabled=false;toast(e.message)}});

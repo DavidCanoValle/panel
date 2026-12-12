@@ -291,6 +291,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
         <div class="row" style="margin-top:10px"><button class="btn p" id="b-cap">Guardar</button><button class="btn" id="b-voz" type="button" data-s="idle">🎙️ Hablar</button><button class="btn" id="b-foto" type="button">📷 Foto</button><input type="file" id="foto" accept="image/*" capture="environment" hidden><button class="btn" id="b-psico">🧠 #psico</button><button class="btn" id="b-ubi" type="button" title="Compartir tu ubicación aproximada (~1 km)">📍 Aquí</button></div>
         <div id="resps" style="margin-top:10px"></div><div id="chat" hidden></div>
       </div>
+      <div id="recos"></div>
       <div id="preguntas"></div>
       <div id="repaso"></div>
     </div>
@@ -641,6 +642,17 @@ function pintarChat(){const el=$("#chat");if(!el||el.hidden)return;const c=CHAT(
     (bp?`<div class="row" style="margin-top:8px"><span class="mu">📤 ${bp} mensaje${bp>1?"s":""} esperando tu confirmación</span><button class="btn s" id="chat-ban">Revisar y enviar</button></div>`:"")+
     (c.length?`<div class="row" style="margin-top:6px"><button class="btn s" id="chat-borrar">Vaciar chat</button></div>`:"");
   $("#chat-ban")&&($("#chat-ban").onclick=()=>irA("ban"));$("#chat-borrar")&&($("#chat-borrar").onclick=()=>{st.del("chat");pintarChat()});el.lastElementChild?.scrollIntoView?.({block:"nearest"})}
+// ---------- mensajes sin contestar y recomendaciones (RASD R37) ----------
+function hace(h){const m=Math.round((Date.now()-Date.parse(h))/6e4);return m<60?`hace ${m}′`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`}
+function pintarRecos(){const el=$("#recos");if(!el)return;const ms=panel.mensajes||[],rs=panel.recomendaciones||[];el.innerHTML="";
+  if(rs.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💡 Recomendaciones</h2>${rs.map(r=>`<div class="resp"><div class="q">${esc(r.texto)}</div><div class="f">${esc(r.porque||"")}</div>${r.tarea?`<div class="row" style="margin-top:6px"><button class="btn s" data-trocear="${esc(r.tarea)}">✂️ Trocear</button></div>`:""}</div>`).join("")}</div>`);
+  if(ms.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💬 Te escriben <span class="mu">${ms.length}</span></h2><div class="mu">WhatsApp sin contestar (48 h). «Preparar» deja un borrador para que lo confirmes.</div>${ms.map((m,i)=>`<div class="resp"><div class="q">${esc(m.nombre)}${m.grupo?` · ${esc(m.de)}`:""} <span class="mu">${hace(m.hora)}</span></div><div class="a">${esc(m.texto)}</div><div class="row" style="margin-top:6px"><button class="btn s" data-prep="${i}">✍️ Preparar respuesta</button></div></div>`).join("")}</div>`);
+  el.querySelectorAll("[data-trocear]").forEach(b=>b.onclick=async()=>{const t=tarea(b.dataset.trocear);b.disabled=true;try{await capturar("trocear",`Trocear: ${t?tit(t):b.dataset.trocear}`,"",{id:b.dataset.trocear});toast("✂️ Pedido: el planificador la trocea")}catch(e){b.disabled=false;toast(e.message)}});
+  el.querySelectorAll("[data-prep]").forEach(b=>b.onclick=()=>{const m=ms[+b.dataset.prep];
+    hoja(`<h2>Responder a ${esc(m.nombre)}</h2><div class="mu" style="margin-bottom:8px">«${esc(m.texto)}»</div><textarea id="h-txt" placeholder="Qué quieres decirle (o déjalo vacío y lo propone el sistema)"></textarea>
+      <div class="row" style="margin-top:12px"><button class="btn p" id="h-ok">Preparar borrador</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{
+      $("#h-ok").onclick=async()=>{const v=$("#h-txt").value.trim();$("#h-ok").disabled=true;
+        try{await capturar("texto",`Prepárame un borrador de WhatsApp para ${m.nombre} (chat ${m.chat}), respondiendo a «${m.texto}»${v?`. Quiero decirle: ${v}`:""}. No lo envíes: déjalo para que lo confirme.`,"",{via:"mensajes"});cerrarHoja();toast("✍️ Pedido: el borrador sale en Bandeja → Para enviar")}catch(e){$("#h-ok").disabled=false;toast(e.message)}}})});}
 function pintarRespuestas(){const rs=(panel.respuestas||[]).slice().reverse(),conR=rs.filter(r=>r.respuesta),pendS=rs.filter(r=>!r.respuesta).map(r=>r.pregunta);
   const conocidas=new Set(rs.map(r=>r.pregunta));const loc=JSON.parse(st.get("consultas")||"[]").filter(p=>!conocidas.has(p));st.set("consultas",JSON.stringify(loc));
   const quedan=[...loc,...pendS],hace12=Date.now()-12*36e5;
@@ -732,7 +744,7 @@ function pintarJornadas(){const DS=["domingo","lunes","martes","miércoles","jue
 function aplanar(p){const out=[],v=new Set();for(const src of [p.paneles||{},p.completadas||{}])for(const k in src)for(const t of src[k])if(!v.has(t.id)){v.add(t.id);out.push({...t})}return out}
 function pintar(p){p=structuredClone(p);panel=p;T=aplanar(p);aplicarPend(p);const j=p.jornada_actual;
   $("#est").textContent=j?`Jornada desde las ${j.inicio.slice(11,16)}${p.ritmo&&p.ritmo.fin_habitual?` · sueles acabar a las ${p.ritmo.fin_habitual}`:""}`:"Sin jornada abierta";
-  pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRepaso();pintarRespuestas();pintarChat();pintarBandeja();pintarMetas();pintarJornadas()}
+  pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRepaso();pintarRespuestas();pintarChat();pintarRecos();pintarBandeja();pintarMetas();pintarJornadas()}
 function pintarSalud(s){const el=$("#salud");if(!s||!s.fecha){el.hidden=true;return}
   const reciente=(Date.now()-new Date(s.fecha+"T12:00"))<2*864e5,m=Math.round((s.horas||0)*60),p=[];
   if(s.horas!=null)p.push(`😴 Dormiste ${Math.floor(m/60)} h${m%60?` ${String(m%60).padStart(2,"0")}′`:""}${s.dormir&&s.despertar?` (${s.dormir}–${s.despertar})`:""}`);

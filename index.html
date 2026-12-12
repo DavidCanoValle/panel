@@ -418,7 +418,7 @@ nav .num{box-shadow:0 0 0 2px var(--surf);font-variant-numeric:tabular-nums}
 <section id="v-cfg" hidden><div class="panel glass"><h2>Conexión con tu vault (GitHub)</h2>
   <p class="mu">El token se guarda solo en este móvil. Usa un token fine-grained con acceso únicamente al repo del vault (Contents: Read and write).</p>
   <label>Usuario u organización<input type="text" id="c-own"></label><br><br>
-  <label>Repositorio<input type="text" id="c-rep" value="vault-erasmus"></label><br><br>
+  <label>Repositorio<input type="text" id="c-rep" value="sistema-ia-personal"></label><br><br>
   <label>Token<input type="password" id="c-tok"></label><br><br>
   <label>Clave de Groq (voz)<input type="password" id="c-groq" autocomplete="off"></label><br><br>
   <label>Modelo de limpieza (opcional)<input type="text" id="c-gmod" placeholder="llama-3.3-70b-versatile"></label><br><br>
@@ -441,7 +441,7 @@ const st={get(k){try{return localStorage.getItem(k)||""}catch{return""}},set(k,v
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const limpio=s=>String(s??"").replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,"$1").replace(/\[\[([^\]]*)\]\]/g,(m,x)=>x.split("/").pop());
 let area="",modo="cap",panel=null,T=[],filtroBan="pide";
-const cfg=()=>({own:st.get("own"),rep:st.get("rep")||"vault-erasmus",tok:st.get("tok")});
+const cfg=()=>({own:st.get("own"),rep:(st.get("rep")||"sistema-ia-personal").replace(/^vault-erasmus$/i,"sistema-ia-personal"),tok:st.get("tok")});
 let colaAviso=false;
 function toast(m,ms=2600){if(colaAviso){colaAviso=false;m="📴 Sin conexión: guardado, se envía al volver la red";ms=3600}const t=$("#toast");t.textContent=m;t.classList.remove("on");void t.offsetWidth;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms)}
 

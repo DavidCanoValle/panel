@@ -142,7 +142,7 @@ textarea{min-height:84px;resize:vertical}
 .preg{border-radius:var(--r-l);padding:14px;margin-bottom:10px}
 .preg p{margin:0 0 10px;font-size:16px;font-weight:550}
 .preg .de{font-size:12.5px;color:var(--mu);margin-bottom:4px}
-.resp{padding:10px 2px;border-top:1px solid var(--rim)}.resp:first-child{border-top:0}
+.resp{padding:10px 2px;border-top:1px solid var(--rim)}.sugs{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}.btn.sug{text-align:left;border-radius:16px;font-weight:500;white-space:pre-wrap;height:auto;line-height:1.35;max-width:100%}.resp:first-child{border-top:0}
 .resp .q{font-weight:600}.resp .a{margin-top:4px;white-space:pre-wrap}.resp .f{font-size:12.5px;color:var(--mu);margin-top:3px}
 /* bandeja */
 .hero{display:grid;gap:12px}
@@ -532,6 +532,7 @@ function aplicarPend(p){const gen=Date.parse(p.generado||"")||0,corr=Date.parse(
     else if(x.k==="inicio"){const t=por(x.id);hecho=!t||(t.inicio||null)===x.v;if(!hecho&&!ref){if(x.v)t.inicio=x.v;else delete t.inicio}}
     else if(x.k==="nueva"){hecho=!!por(x.id);if(!hecho&&!ref)T.push({...x.v})}
     else if(x.k==="anuncio"){hecho=!(p.anuncios||[]).some(a=>a.id===x.id);if(!hecho&&!ref)p.anuncios=p.anuncios.filter(a=>a.id!==x.id)}
+    else if(x.k==="borrnuevo"){hecho=(p.borradores||[]).some(b=>b.id===x.id);if(!hecho&&!ref)(p.borradores=p.borradores||[]).push({...x.v})}
     else if(x.k==="borr"){const b=(p.borradores||[]).find(y=>y.id===x.id);hecho=!b||b.estado!=="pendiente";if(!hecho&&!ref)b.estado=x.v}
     else if(x.k==="pregunta"){hecho=!(p.preguntas||[]).some(q=>q.id===x.id);if(!hecho&&!ref)p.preguntas=p.preguntas.filter(q=>q.id!==x.id)}
     else if(x.k==="correo"){const rs=(p.correo||{}).remitentes||[],quita=r=>(r.hilos||[]).length&&(r.hilos||[]).every(h=>x.v.includes(h));
@@ -763,7 +764,20 @@ function htmlViaje(){const v=panel.viaje;if(!v)return"";const hoy=hoyReal(),ps=(
     ${ps.length?ps.map(q=>`<div class="resp" style="${q.estado==="hecha"?"opacity:.5":""}"><div class="q">${esc(q.hora||"")} ${esc(q.lugar)}</div>${q.nota?`<div class="a">${esc(q.nota)}</div>`:""}
       <div class="row" style="margin-top:6px"><a class="btn s" href="${RUTA(q.lugar)}" target="_blank" rel="noopener">🧭 Cómo llegar</a><a class="btn s" href="${MAPS(q.lugar)}" target="_blank" rel="noopener">📍 Mapa y reseñas</a>${q.enlace?`<a class="btn s" href="${esc(q.enlace)}" target="_blank" rel="noopener">🔗</a>`:""}</div>${q.fuente?`<div class="f">${esc(q.fuente)}</div>`:""}</div>`).join(""):`<div class="mu">Hoy no hay paradas apuntadas.</div>`}
     <div class="row" style="margin-top:8px"><button class="btn s" id="v-reaj">🔁 Reajustar</button><a class="btn s" href="${MAPS("qué ver cerca "+v.destino)}" target="_blank" rel="noopener">🔎 Cerca</a></div></div>`}
-function pintarRecos(){const el=$("#recos");if(!el)return;const ms=panel.mensajes||[],rs=panel.recomendaciones||[],av=(panel.avisos||[]).slice().reverse();el.innerHTML=(av.length?`<div class="panel glass" style="margin-top:12px"><h2>🤖 Hecho</h2>${av.map(a=>`<div class="resp"><div class="a" style="white-space:pre-wrap">${esc(limpio(a.texto))}</div><div class="f">${hace(a.fecha)}</div></div>`).join("")}</div>`:"")+htmlViaje();
+// respuestas sugeridas con el estilo de David (whatsapp_estilo.py): llegan en panel.mensajes o, más frescas,
+// en _sistema/whatsapp/sugerencias.json (el puente las escribe cada 15 min sin esperar a que se regenere el panel)
+let SUG=(()=>{try{return JSON.parse(st.get("sug")||"null")}catch{return null}})();
+async function cargarSug(){try{const f=await gh("_sistema/whatsapp/sugerencias.json");if(!f)return;SUG=JSON.parse(unb64(f.content));st.set("sug",JSON.stringify(SUG));if(panel)pintarRecos()}catch{}}
+function mensajesWA(){const p=panel||{},usar=SUG&&SUG.generado&&Date.parse(SUG.generado)>(Date.parse(p.generado||"")||0);
+  const con=new Set((p.borradores||[]).filter(b=>b.canal==="whatsapp"&&["pendiente","confirmado","enviando"].includes(b.estado)).map(b=>b.chat));
+  return(usar?SUG.chats:(p.mensajes||[])).filter(m=>!con.has(m.chat))}
+async function sugABorrador(m,texto){let nuevo;
+  await editarJSON("_sistema/borradores.json",xs=>{const base=`b-${hoyReal().slice(5,7)}${hoyReal().slice(8)}-wa-${(m.nombre||"chat").normalize("NFKD").replace(/[^a-z0-9]+/gi,"-").toLowerCase().replace(/^-|-$/g,"").slice(0,20)||"chat"}`;
+    let id=base,n=2;while(xs.some(y=>y.id===id))id=`${base}-${n++}`;
+    nuevo={id,canal:"whatsapp",para:[m.nombre],asunto:"",texto:texto.trim(),hilo:"",responde_a:"",chat:m.chat,de:"panel-sugerencia",
+      motivo:`Respuesta sugerida a «${String(m.texto).slice(0,80)}»`,creado:iso(),estado:"pendiente"};xs.push(nuevo)},`borrador: respuesta sugerida a ${m.nombre}`,[]);
+  panel.borradores=[...(panel.borradores||[]),nuevo];pend("borrnuevo",nuevo.id,nuevo);return nuevo}
+function pintarRecos(){const el=$("#recos");if(!el)return;const ms=mensajesWA(),rs=panel.recomendaciones||[],av=(panel.avisos||[]).slice().reverse();el.innerHTML=(av.length?`<div class="panel glass" style="margin-top:12px"><h2>🤖 Hecho</h2>${av.map(a=>`<div class="resp"><div class="a" style="white-space:pre-wrap">${esc(limpio(a.texto))}</div><div class="f">${hace(a.fecha)}</div></div>`).join("")}</div>`:"")+htmlViaje();
   $("#v-reaj")&&($("#v-reaj").onclick=()=>hoja(`<h2>Reajustar el viaje</h2><textarea id="h-txt" placeholder="Llueve, vamos tarde, ¿dónde comemos cerca?, cierra a las 18…"></textarea>
     <label class="mu" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="h-ubi" checked> Mandar mi ubicación aproximada (≈1 km)</label>
     <div class="row" style="margin-top:12px"><button class="btn p" id="h-ok">Pedir reajuste</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{
@@ -771,7 +785,9 @@ function pintarRecos(){const el=$("#recos");if(!el)return;const ms=panel.mensaje
       const enviar=async(extra="",meta={})=>{try{await capturar("viaje",v,extra,{viaje:panel.viaje.id,...meta});cerrarHoja();toast("🔁 Pedido: el plan del viaje se reajusta en unos minutos")}catch(e){$("#h-ok").disabled=false;toast(e.message)}};
       if($("#h-ubi").checked&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{const lat=p.coords.latitude.toFixed(2),lon=p.coords.longitude.toFixed(2);enviar(`\n\n📍 ${lat}, ${lon}`,{lat,lon})},()=>enviar(),{timeout:10000,maximumAge:3e5});else enviar()}}));
   if(rs.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💡 Recomendaciones</h2>${rs.map(r=>`<div class="resp"><div class="q">${esc(r.texto)}</div><div class="f">${esc(r.porque||"")}</div>${r.tarea?`<div class="row" style="margin-top:6px"><button class="btn s" data-trocear="${esc(r.tarea)}">✂️ Trocear</button></div>`:""}</div>`).join("")}</div>`);
-  if(ms.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💬 Te escriben <span class="mu">${ms.length}</span></h2><div class="mu">WhatsApp sin contestar (48 h). «Preparar» deja un borrador para que lo confirmes.</div>${ms.map((m,i)=>`<div class="resp"><div class="q">${esc(m.nombre)}${m.grupo?` · ${esc(m.de)}`:""} <span class="mu">${hace(m.hora)}</span></div><div class="a">${esc(m.texto)}</div><div class="row" style="margin-top:6px"><button class="btn s" data-prep="${i}">✍️ Preparar respuesta</button></div></div>`).join("")}</div>`);
+  if(ms.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💬 Te escriben <span class="mu">${ms.length}</span></h2><div class="mu">WhatsApp sin contestar (48 h). Toca una respuesta y pasa a Bandeja → Para enviar: allí la revisas y la envías.</div>${ms.map((m,i)=>`<div class="resp"><div class="q">${esc(m.nombre)}${m.grupo?` · ${esc(m.de)}`:""} <span class="mu">${hace(m.hora)}</span></div><div class="a">${esc(m.texto)}</div>${(m.sugerencias||[]).length?`<div class="sugs">${m.sugerencias.map((t,j)=>`<button class="btn s sug" data-sug="${i}|${j}" title="Pasar a Para enviar">${esc(t)}</button>`).join("")}</div>`:""}<div class="row" style="margin-top:6px"><button class="btn s" data-prep="${i}">✍️ ${(m.sugerencias||[]).length?"Otra respuesta":"Preparar respuesta"}</button></div></div>`).join("")}</div>`);
+  el.querySelectorAll("[data-sug]").forEach(b=>b.onclick=async()=>{const[i,j]=b.dataset.sug.split("|").map(Number),m=ms[i],texto=m.sugerencias[j];
+    b.closest(".resp").style.opacity=.4;try{const x=await sugABorrador(m,texto);toast("✓ En Bandeja → Para enviar: revísala y envía");pintarRecos();pintarBorradores()}catch(e){b.closest(".resp").style.opacity=1;toast(e.message)}});
   el.querySelectorAll("[data-trocear]").forEach(b=>b.onclick=async()=>{const t=tarea(b.dataset.trocear);b.disabled=true;try{await capturar("trocear",`Trocear: ${t?tit(t):b.dataset.trocear}`,"",{id:b.dataset.trocear});toast("✂️ Pedido: el planificador la trocea")}catch(e){b.disabled=false;toast(e.message)}});
   el.querySelectorAll("[data-prep]").forEach(b=>b.onclick=()=>{const m=ms[+b.dataset.prep];
     hoja(`<h2>Responder a ${esc(m.nombre)}</h2><div class="mu" style="margin-bottom:8px">«${esc(m.texto)}»</div><textarea id="h-txt" placeholder="Qué quieres decirle (o déjalo vacío y lo propone el sistema)"></textarea>
@@ -809,7 +825,7 @@ function pintarBorradores(){const bs=panel.borradores||[],el=$("#ban-borr");el.i
           x.texto=texto;x.asunto=asunto;x.estado="confirmado";x.confirmado={fecha:iso(),campos:{canal:x.canal,para:x.para,asunto,texto,hilo:x.hilo||"",responde_a:x.responde_a||"",chat:x.chat||""}}},`borrador: ${b.id} confirmado por David`,[]);
           pend("borr",b.id,"confirmado");b.estado="confirmado";b.texto=texto;b.asunto=asunto;toast("✓ Confirmado: se envía en unos minutos");pintarBorradores()}catch(e){c.style.opacity=1;toast(e.message)}};
       c.querySelector(".b-no").onclick=async()=>{c.style.opacity=.4;try{await editarJSON("_sistema/borradores.json",xs=>{const x=xs.find(y=>y.id===b.id);if(x&&x.estado==="pendiente"){x.estado="descartado";x.descartado=iso()}},`borrador: ${b.id} descartado`,[]);
-          pend("borr",b.id,"descartado");panel.borradores=panel.borradores.filter(y=>y!==b);toast("Descartado: no se envía");pintarBorradores()}catch(e){c.style.opacity=1;toast(e.message)}}}
+          PEND=PEND.filter(y=>!(y.k==="borrnuevo"&&y.id===b.id));pend("borr",b.id,"descartado");panel.borradores=panel.borradores.filter(y=>y!==b);toast("Descartado: no se envía");pintarBorradores()}catch(e){c.style.opacity=1;toast(e.message)}}}
     el.appendChild(c)})}
 function pintarBandeja(){pintarBorradores();const co=panel.correo||{},rem=co.remitentes||[];
   const tareasDe=r=>(r.tareas||[]).map(tarea).filter(Boolean),abiertasCo=rem.flatMap(tareasDe).filter(t=>t.estado==="abierta");
@@ -877,7 +893,7 @@ function pintarSalud(s){const el=$("#salud");if(!s||!s.fecha){el.hidden=true;ret
   if(s.pasos!=null)p.push(`${s.pasos.toLocaleString("es-ES")} pasos`);
   el.textContent=p.join(" · ");el.hidden=!p.length||!reciente;el.classList.toggle("poco",s.horas!=null&&s.horas<6)}
 async function leerPanel(){const f=await gh("_sistema/panel.json");return f?JSON.parse(unb64(f.content)):null}
-async function cargar(){try{const p=await leerPanel();if(!p){$("#est").textContent="Aún no hay panel generado";return}pintar(p);st.set("panel",JSON.stringify(p))}
+async function cargar(){cargarSug();try{const p=await leerPanel();if(!p){$("#est").textContent="Aún no hay panel generado";return}pintar(p);st.set("panel",JSON.stringify(p))}
   catch(e){$("#est").textContent=e.message;try{const c=st.get("panel");if(c)pintar(JSON.parse(c))}catch{}}}
 
 // ---------- en vivo: tras escribir algo, espera a que el sistema regenere el panel ----------

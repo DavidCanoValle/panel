@@ -466,16 +466,31 @@ async function capturar(tipo,texto,extra="",meta={}){const t=iso(),nombre=`00-In
 // El `creado:` es el de la captura, no el de la subida, así que el sistema sabe cuándo la contó David.
 const COLA=()=>{try{return JSON.parse(st.get("cola")||"[]")}catch{return[]}};
 const sinRed=e=>!navigator.onLine||e instanceof TypeError;
+// ---------- archivos grandes fuera de GitHub (RASD R31) ----------
+// Fotos, audios, PDF… van al servidor (archivos.py); en el vault solo queda la nota con el enlace.
+const GRANDE=/\.(pdf|jpe?g|png|heic|heif|gif|webp|m4a|mp3|aac|webm|ogg|opus|wav|mp4|mov)$/i;
+const ARCH_DEF={base:"https://130-110-19-69.sslip.io",secreto:"J6rspPjIcqtHIux_8tPfg024"};
+const archCfg=()=>{try{return JSON.parse(st.get("archivos"))||ARCH_DEF}catch{return ARCH_DEF}};
+const rutaUrl=p=>p.split("/").map(encodeURIComponent).join("/");
+const urlArch=p=>{const a=archCfg();return `${a.base}/${a.secreto}/${rutaUrl(p)}`};
+let archLeido=false;
+async function ponerArchivo(path,msg,content){
+  if(!GRANDE.test(path))return gh(path,{method:"PUT",body:JSON.stringify({message:msg,content})});
+  if(!archLeido){try{const f=await gh("_sistema/archivos.json");if(f){st.set("archivos",JSON.stringify(JSON.parse(unb64(f.content))));archLeido=true}}catch(e){if(sinRed(e))throw e}}
+  const a=archCfg(),bin=Uint8Array.from(atob(content),c=>c.charCodeAt(0));
+  const r=await fetch(`${a.base}/subir/${rutaUrl(path)}`,{method:"PUT",body:bin,headers:{Authorization:`Bearer ${cfg().tok}`}});
+  if(r.ok||r.status===409)return;   // 409 = ya estaba subido
+  const e=new Error(`Servidor de archivos: ${r.status}`);e.status=r.status;throw e}
 /** Sube un archivo nuevo; sin conexión lo deja en la cola. Devuelve true si se subió ya. */
 async function subir(path,msg,content){if(COLA().length){aCola(path,msg,content,navigator.onLine);vaciarCola();return false}
-  try{await gh(path,{method:"PUT",body:JSON.stringify({message:msg,content})});return true}
+  try{await ponerArchivo(path,msg,content);return true}
   catch(e){if(!sinRed(e))throw e;aCola(path,msg,content);return false}}
 function aCola(path,msg,content,callado){const c=COLA();c.push({path,msg,content});
   try{localStorage.setItem("cola",JSON.stringify(c))}catch{throw new Error("Sin conexión y sin espacio para guardarla")}colaAviso=!callado;pintarCola()}
 let vaciando=false;
 async function vaciarCola(){if(vaciando||!navigator.onLine)return;vaciando=true;let n=0;
   try{for(let c=COLA();c.length;c=COLA()){const x=c[0];
-      try{await gh(x.path,{method:"PUT",body:JSON.stringify({message:x.msg+" (sin conexión)",content:x.content})})}
+      try{await ponerArchivo(x.path,x.msg+" (sin conexión)",x.content)}
       catch(e){if(sinRed(e))break;if(e.status!==422)throw e}   // 422 = ya existe: se subió antes
       st.set("cola",JSON.stringify(COLA().slice(1)));n++}}
   catch(e){toast("Cola: "+e.message)}finally{vaciando=false;pintarCola()}
@@ -927,7 +942,7 @@ $("#foto").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("Subi
   const cv=document.createElement("canvas");cv.width=img.width*s;cv.height=img.height*s;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
   const data=cv.toDataURL("image/jpeg",.8).split(",")[1],n=`foto-${Date.now()}.jpg`;
   try{await subir(`00-Inbox/adjuntos/${n}`,"captura: foto",data);
-    await capturar("foto",$("#txt").value.trim()||"Foto",`\n![[${n}]]`);$("#txt").value="";toast("✓ Foto capturada")}catch(er){toast(er.message)}};
+    await capturar("foto",$("#txt").value.trim()||"Foto",`\n![foto](${urlArch("00-Inbox/adjuntos/"+n)})`);$("#txt").value="";toast("✓ Foto capturada")}catch(er){toast(er.message)}};
 $$("#area button").forEach(b=>b.onclick=()=>{area=b.dataset.a;$$("#area button").forEach(x=>x.classList.toggle("on",x===b))});
 
 // ---------- navegación ----------
@@ -972,7 +987,7 @@ async function limpiar(t){try{const r=await groq("chat/completions",{model:st.ge
 async function guardarAudio(blob,motivo){const ext=blob.type.includes("mp4")?"m4a":"webm",n=`voz-${Date.now()}.${ext}`;
   const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(",")[1]);fr.readAsDataURL(blob)});
   await subir(`00-Inbox/adjuntos/${n}`,"captura: audio",data);
-  await capturar("audio",`Nota de voz sin transcribir (${motivo})`,`\n![[${n}]]`)}
+  await capturar("audio",`Nota de voz sin transcribir (${motivo})`,`\n[🎙️ ${n}](${urlArch("00-Inbox/adjuntos/"+n)})`)}
 async function finVoz(){const blob=new Blob(trozos,{type:rec.mimeType||"audio/mp4"});vozEstado("work");
   try{const crudo=await transcribir(blob);if(!crudo){toast("No se oyó nada");return}
     const lim=await limpiar(crudo);if(modo==="chat"){await chatear(lim);return}const t=$("#txt");t.value=(t.value.trim()?t.value.trim()+"\n":"")+lim;t.focus();toast("✓ Revísalo y pulsa Guardar")}

@@ -5,28 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#10132c">
+<meta name="theme-color" content="#f3f0e9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>Mi Jornada</title>
 <style>
 :root{
-  --h1:268;--h2:330;--h3:220;               /* tono del cielo: lo mueve la hora de la jornada */
-  --ink:#141a3a;--mu:#555b7e;--bg:#e4e6f8;
-  --glass:rgba(255,255,255,.52);--fill:rgba(255,255,255,.62);--fill2:rgba(255,255,255,.38);
-  --rim:rgba(255,255,255,.75);--spec:rgba(255,255,255,.9);--shadow:rgba(40,40,110,.14);
-  --uni:#3d6bff;--per:#a855e8;--ok:#1f9d5b;--late:#e0413a;--warn:#c77700;--ac:#3d6bff;
-  --pide:#1f9d5b;--leer:#3d6bff;--info:#8a8fae;
-  --r-xl:28px;--r-l:22px;--r-m:16px;--r-s:11px;
-  --spring:cubic-bezier(.34,1.56,.64,1);
+  --h1:222;--h2:28;--h3:205;                /* tono del cielo: lo mueve la hora de la jornada */
+  /* papel y tinta: neutros cálidos y un solo acento (sin violetas) */
+  --ink:#1d1c1a;--mu:#6a665e;--bg:#f3f0e9;--surf:#fffdf8;
+  --glass:rgba(255,253,248,.72);--fill:rgba(255,253,248,.92);--fill2:rgba(29,28,26,.045);
+  --rim:rgba(29,28,26,.09);--spec:rgba(255,255,255,.7);--shadow:rgba(52,44,30,.09);
+  --uni:#2f5bd3;--per:#c2602f;--ok:#2e8b57;--late:#d13b2e;--warn:#b26f12;--ac:#2f5bd3;--on-ac:#fff;
+  --pide:#2e8b57;--leer:#2f5bd3;--info:#8c887f;
+  --r-xl:22px;--r-l:18px;--r-m:14px;--r-s:10px;
+  --spring:cubic-bezier(.34,1.4,.64,1);--suave:cubic-bezier(.2,.7,.2,1);
   --round:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --ink:#eef0ff;--mu:#a3a8cc;--bg:#0b0e24;
-  --glass:rgba(28,32,70,.46);--fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.045);
-  --rim:rgba(255,255,255,.16);--spec:rgba(255,255,255,.22);--shadow:rgba(0,0,0,.45);
-  --uni:#7f9dff;--per:#cf8cff;--ok:#43d48a;--late:#ff6a62;--warn:#ffb340;--ac:#8fa7ff;--info:#9aa0c4}}
-:root[data-theme="dark"]{--ink:#eef0ff;--mu:#a3a8cc;--bg:#0b0e24;--glass:rgba(28,32,70,.46);--fill:rgba(255,255,255,.07);--fill2:rgba(255,255,255,.045);--rim:rgba(255,255,255,.16);--spec:rgba(255,255,255,.22);--shadow:rgba(0,0,0,.45);--uni:#7f9dff;--per:#cf8cff;--ok:#43d48a;--late:#ff6a62;--warn:#ffb340;--ac:#8fa7ff;--info:#9aa0c4}
+  --ink:#ecebe6;--mu:#9b978d;--bg:#111214;--surf:#1a1b1f;
+  --glass:rgba(30,31,36,.72);--fill:rgba(255,255,255,.055);--fill2:rgba(255,255,255,.04);
+  --rim:rgba(255,255,255,.09);--spec:rgba(255,255,255,.06);--shadow:rgba(0,0,0,.42);
+  --uni:#86a2ff;--per:#ec9566;--ok:#5ccf8e;--late:#ff7a6b;--warn:#f0b35a;--ac:#86a2ff;--on-ac:#0d1124;--info:#9b978d;--pide:#5ccf8e;--leer:#86a2ff}}
+:root[data-theme="dark"]{--ink:#ecebe6;--mu:#9b978d;--bg:#111214;--surf:#1a1b1f;--glass:rgba(30,31,36,.72);--fill:rgba(255,255,255,.055);--fill2:rgba(255,255,255,.04);--rim:rgba(255,255,255,.09);--spec:rgba(255,255,255,.06);--shadow:rgba(0,0,0,.42);--uni:#86a2ff;--per:#ec9566;--ok:#5ccf8e;--late:#ff7a6b;--warn:#f0b35a;--ac:#86a2ff;--on-ac:#0d1124;--info:#9b978d;--pide:#5ccf8e;--leer:#86a2ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
@@ -265,6 +267,100 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
   #v-ban .hero{grid-template-columns:1fr}
 }
 @media (min-width:1400px){#v-ban .hero{grid-template-columns:1fr 1.3fr}}
+/* ---------- estética (taste): papel y tinta, un sistema ----------
+   Un acento, superficies sólidas y quietas; el cristal solo en lo que flota (cabecera, barra, hojas, avisos).
+   Un botón principal y uno secundario; todo responde al dedo y al ratón. */
+body{font-feature-settings:"ss01","cv11";-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+.cielo{opacity:.55;background:
+   radial-gradient(50% 38% at 12% 0%,hsl(var(--h1) 55% 72% / .55),transparent 70%),
+   radial-gradient(45% 40% at 100% 18%,hsl(var(--h2) 70% 74% / .4),transparent 70%),
+   radial-gradient(60% 45% at 40% 105%,hsl(var(--h3) 45% 70% / .35),transparent 72%),var(--bg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cielo{opacity:.7;filter:saturate(.8) brightness(.45)}}
+:root[data-theme="dark"] .cielo{opacity:.7;filter:saturate(.8) brightness(.45)}
+/* superficies: las tarjetas no son cristal, son papel */
+.panel.glass,.rem.glass,.meta-c.glass,.jor.glass,.preg.glass{background:var(--surf);-webkit-backdrop-filter:none;backdrop-filter:none;
+  border:1px solid var(--rim);box-shadow:0 1px 0 var(--spec) inset,0 1px 2px var(--shadow),0 8px 24px -12px var(--shadow)}
+.glass{border-color:var(--rim);box-shadow:inset 0 1px 0 var(--spec),0 10px 30px -10px var(--shadow)}
+.lamina{box-shadow:none}
+/* tipografía: una escala */
+h1{font:700 26px/1.1 var(--round);letter-spacing:-.02em}
+h2{font:650 18px/1.25 -apple-system,system-ui,sans-serif;letter-spacing:-.015em}
+.panel>.cab .n,h2 .mu{font:600 13px var(--round);color:var(--mu);margin-left:4px;font-variant-numeric:tabular-nums}
+.mu{font-size:13.5px}
+/* botones: uno principal, uno secundario */
+.btn{min-height:40px;padding:9px 16px;border-radius:999px;background:var(--surf);border:1px solid var(--rim);box-shadow:0 1px 2px var(--shadow);
+  font-weight:600;font-size:14.5px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:transform .2s var(--suave),box-shadow .2s var(--suave),background .2s}
+.btn.s{min-height:34px;padding:6px 13px;font-size:13.5px}
+.btn.p{background:var(--ac);color:var(--on-ac);border-color:transparent;box-shadow:0 1px 2px var(--shadow),0 6px 16px -8px color-mix(in srgb,var(--ac) 80%,transparent)}
+.btn:active{transform:scale(.97);box-shadow:none}
+.mas{display:grid;place-items:center;width:40px;height:40px;font-size:19px;background:var(--surf);box-shadow:0 1px 2px var(--shadow);transition:transform .2s var(--suave)}
+.mas:active{transform:scale(.94)}
+.filtros button.on{background:var(--ink);color:var(--bg);border-color:transparent}
+@media (pointer:coarse){.btn{min-height:44px}.btn.s{min-height:38px}}
+/* segmentos */
+.seg{background:var(--fill2);border-color:transparent}
+.seg button{min-height:36px}
+.seg button.on{background:var(--surf);box-shadow:0 1px 2px var(--shadow),0 0 0 1px var(--rim)}
+/* campos */
+textarea,input[type=text],input[type=password],input[type=search]{background:var(--fill2);border:1px solid transparent;transition:border-color .2s,background .2s,box-shadow .2s}
+textarea:focus,input[type=text]:focus,input[type=password]:focus,input[type=search]:focus{outline:none;background:var(--surf);border-color:color-mix(in srgb,var(--ac) 55%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 14%,transparent)}
+#c-cap textarea{font-size:16px}
+/* filas de tarea */
+.t{background:var(--surf);border:1px solid var(--rim);box-shadow:0 1px 1px var(--shadow);padding:11px 12px 11px 14px}
+.t::before{left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0}
+.t .chk{border-width:1.75px;border-color:color-mix(in srgb,var(--mu) 70%,transparent)}
+.t .tx{font-weight:600;letter-spacing:-.01em}
+.t.hecha{background:transparent;box-shadow:none}
+.t.hecha .tx{font-weight:500}
+.t .rol{font:650 11.5px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase;color:var(--mu)}
+.chip{background:var(--fill2);border-color:transparent;font-variant-numeric:tabular-nums}
+.chip.soon{background:color-mix(in srgb,var(--late) 12%,transparent)}
+.dot{width:7px;height:7px}
+.sub{font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.vacio{border:1px dashed color-mix(in srgb,var(--ink) 16%,transparent);background:transparent}
+/* línea de la jornada */
+.linea{height:6px;border:0;background:var(--fill2)}
+.linea .ya{background:var(--ac);opacity:.75}
+.tira{height:10px}.tira i{border-radius:4px}
+/* barra de pestañas */
+nav button{min-height:48px}
+nav button.on{color:var(--ac)}
+nav .gota{background:var(--surf);box-shadow:0 1px 2px var(--shadow),0 0 0 1px var(--rim)}
+nav .num{box-shadow:0 0 0 2px var(--surf);font-variant-numeric:tabular-nums}
+/* bandeja */
+.hero .big{font:700 56px/1 var(--round);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.stats{gap:24px}.stats b{font:700 24px var(--round);font-variant-numeric:tabular-nums}
+.barra{height:6px;gap:2px;background:transparent}.barra i{border-radius:3px}
+.rem{transition:transform .2s var(--suave),box-shadow .2s var(--suave)}
+.rem.pide{box-shadow:inset 3px 0 0 var(--pide),0 1px 2px var(--shadow),0 8px 24px -12px var(--shadow)}
+.rem h3{font-size:16px;letter-spacing:-.01em}
+.badge{font-size:11.5px;letter-spacing:.01em}
+.anun{border-top-color:var(--rim)}
+.hero{align-items:start!important}
+.hero .big{color:var(--ink)}
+.ley{margin-top:2px}
+/* metas */
+.meta-c .dias b{font:700 38px/1 var(--round);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.meta-c .dias.cerca b{color:var(--late)}
+.prog{height:6px;background:var(--fill2)}
+/* hojas */
+.velo{background:rgba(17,18,20,.38);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.hoja{background:var(--surf);-webkit-backdrop-filter:none;backdrop-filter:none}
+.toast{background:var(--ink);color:var(--bg);border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* respuesta al ratón: los botones suben 1px, las tarjetas con acciones también */
+@media (hover:hover){
+  .btn:hover{filter:none;transform:translateY(-1px);box-shadow:0 2px 4px var(--shadow),0 8px 18px -10px var(--shadow)}
+  .btn.p:hover{filter:brightness(1.06)}
+  .btn:active{transform:scale(.97)}
+  .mas:hover{transform:translateY(-1px)}
+  .t:hover{background:color-mix(in srgb,var(--ac) 4%,var(--surf))}
+  .t.hecha:hover{background:var(--fill2)}
+  .rem:hover{transform:translateY(-2px)}
+  a{text-decoration-color:color-mix(in srgb,var(--ac) 35%,transparent);text-underline-offset:3px;transition:text-decoration-color .2s}
+  a:hover{text-decoration-color:currentColor}}
+@media (min-width:1024px){
+  .grid3 .panel>.cab{background:var(--surf);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--rim)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -542,9 +638,9 @@ function linea(){const j=panel&&panel.jornada_actual,w=$("#linea-wrap");if(!j){w
       const a=new Date(t0);t0+=m*6e4;return`<li class="${t.id===primero?"toca":""}"><span>${hm(a)}–${hm(new Date(t0))}</span><b>${esc(tit(t))}</b><span>${m}′</span></li>`}).join("")}</ol>
       <p class="nota-lj">La barra de arriba es tu jornada, de ${hm(ini)} a ${fh}, rellena hasta ahora. La de abajo es el plan: un tramo por bloque, del tamaño de su duración. El horario empieza ahora y encadena los bloques pendientes.</p>`:"";
   cielo(ahora/tot)}
-function cielo(p){// anochecer violeta → medianoche índigo → amanecer ámbar
+function cielo(p){// anochecer azul pizarra → medianoche → amanecer ámbar (sin violetas)
   const lerp=(a,b,k)=>a+(b-a)*k,k=Math.min(1,Math.max(0,p)),r=$(":root").style;
-  const [a,b,c]=k<.5?[[268,330,220],[238,205,250]].reduce((x,y)=>x.map((v,i)=>lerp(v,y[i],k*2))):[[238,205,250],[32,350,265]].reduce((x,y)=>x.map((v,i)=>lerp(v,y[i],(k-.5)*2)));
+  const [a,b,c]=k<.5?[[222,28,205],[215,200,225]].reduce((x,y)=>x.map((v,i)=>lerp(v,y[i],k*2))):[[215,200,225],[34,14,200]].reduce((x,y)=>x.map((v,i)=>lerp(v,y[i],(k-.5)*2)));
   r.setProperty("--h1",a);r.setProperty("--h2",b);r.setProperty("--h3",c)}
 function badge(){const n=abiertas().filter(t=>cubo(t)==="hoy").length;try{navigator.setAppBadge&&(n?navigator.setAppBadge(n):navigator.clearAppBadge())}catch{}
   const b=$('nav button[data-v="tar"]');b.querySelector(".num")?.remove();if(n)b.insertAdjacentHTML("beforeend",`<span class="num">${n}</span>`)}

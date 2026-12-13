@@ -516,7 +516,7 @@ const sinRed=e=>!navigator.onLine||e instanceof TypeError;
 // ---------- archivos grandes fuera de GitHub (RASD R31) ----------
 // Fotos, audios, PDF… van al servidor (archivos.py); en el vault solo queda la nota con el enlace.
 const GRANDE=/\.(pdf|jpe?g|png|heic|heif|gif|webp|m4a|mp3|aac|webm|ogg|opus|wav|mp4|mov)$/i;
-const ARCH_DEF={base:"https://130-110-19-69.sslip.io",secreto:"J6rspPjIcqtHIux_8tPfg024"};
+const ARCH_DEF={base:"https://130-110-19-69.sslip.io",secreto:""};
 const archCfg=()=>{try{return JSON.parse(st.get("archivos"))||ARCH_DEF}catch{return ARCH_DEF}};
 const rutaUrl=p=>p.split("/").map(encodeURIComponent).join("/");
 const urlArch=p=>{const a=archCfg();return `${a.base}/${a.secreto}/${rutaUrl(p)}`};
@@ -809,7 +809,7 @@ const MAPS=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURICompon
 function htmlViaje(){const v=panel.viaje;if(!v)return"";const hoy=hoyReal(),ps=(v.paradas||[]).filter(q=>q.estado!=="quitada"&&q.dia===hoy);
   return`<div class="panel glass" style="margin-top:12px"><h2>✈️ ${esc(v.destino)} <span class="mu">${v.desde===v.hasta?"hoy":`${v.desde.slice(8)}/${v.desde.slice(5,7)}–${v.hasta.slice(8)}/${v.hasta.slice(5,7)}`}</span></h2>
     ${ps.length?ps.map(q=>`<div class="resp" style="${q.estado==="hecha"?"opacity:.5":""}"><div class="q">${esc(q.hora||"")} ${esc(q.lugar)}</div>${q.nota?`<div class="a">${esc(q.nota)}</div>`:""}
-      <div class="row" style="margin-top:6px"><a class="btn s" href="${RUTA(q.lugar)}" target="_blank" rel="noopener">🧭 Cómo llegar</a><a class="btn s" href="${MAPS(q.lugar)}" target="_blank" rel="noopener">📍 Mapa y reseñas</a>${q.enlace?`<a class="btn s" href="${esc(q.enlace)}" target="_blank" rel="noopener">🔗</a>`:""}</div>${q.fuente?`<div class="f">${esc(q.fuente)}</div>`:""}</div>`).join(""):`<div class="mu">Hoy no hay paradas apuntadas.</div>`}
+      <div class="row" style="margin-top:6px"><a class="btn s" href="${RUTA(q.lugar)}" target="_blank" rel="noopener">🧭 Cómo llegar</a><a class="btn s" href="${MAPS(q.lugar)}" target="_blank" rel="noopener">📍 Mapa y reseñas</a>${/^https:\/\//i.test(q.enlace||"")?`<a class="btn s" href="${esc(q.enlace)}" target="_blank" rel="noopener">🔗</a>`:""}</div>${q.fuente?`<div class="f">${esc(q.fuente)}</div>`:""}</div>`).join(""):`<div class="mu">Hoy no hay paradas apuntadas.</div>`}
     <div class="row" style="margin-top:8px"><button class="btn s" id="v-reaj">🔁 Reajustar</button><a class="btn s" href="${MAPS("qué ver cerca "+v.destino)}" target="_blank" rel="noopener">🔎 Cerca</a></div></div>`}
 // respuestas sugeridas con el estilo de David (whatsapp_estilo.py): llegan en panel.mensajes o, más frescas,
 // en _sistema/whatsapp/sugerencias.json (el puente las escribe cada 15 min sin esperar a que se regenere el panel)

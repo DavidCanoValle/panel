@@ -5,30 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#f3f0e9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f0de" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151413" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>Mi Jornada</title>
 <style>
 :root{
-  --h1:222;--h2:28;--h3:205;                /* tono del cielo: lo mueve la hora de la jornada */
-  /* papel y tinta: neutros cálidos y un solo acento (sin violetas) */
-  --ink:#1d1c1a;--mu:#6a665e;--bg:#f3f0e9;--surf:#fffdf8;
-  --glass:rgba(255,253,248,.72);--fill:rgba(255,253,248,.92);--fill2:rgba(29,28,26,.045);
-  --rim:rgba(29,28,26,.09);--spec:rgba(255,255,255,.7);--shadow:rgba(52,44,30,.09);
-  --uni:#2f5bd3;--per:#c2602f;--ok:#2e8b57;--late:#d13b2e;--warn:#b26f12;--ac:#2f5bd3;--on-ac:#fff;
-  --pide:#2e8b57;--leer:#2f5bd3;--info:#8c887f;
+  --h1:62;--h2:30;--h3:50;                /* tono del cielo: lo mueve la hora de la jornada */
+  /* paleta No. 002: citrón, canela, amarillo Nápoles, laca tostada, siena, citrino */
+  --ink:#2b2118;--mu:#6b5d4b;--bg:#f7f0de;--surf:#fffaee;
+  --glass:rgba(255,250,238,.74);--fill:rgba(255,250,238,.92);--fill2:rgba(43,33,24,.05);
+  --rim:rgba(43,33,24,.1);--spec:rgba(255,255,255,.7);--shadow:rgba(90,60,20,.1);
+  --uni:#6b700c;--per:#a35a06;--ok:#53700f;--late:#8b2324;--warn:#7a6a08;--ac:#8b2324;--on-ac:#fff6e6;--on-late:#fff6e6;
+  --pide:#53700f;--leer:#6b700c;--info:#8a7c66;
   --r-xl:22px;--r-l:18px;--r-m:14px;--r-s:10px;
   --spring:cubic-bezier(.34,1.4,.64,1);--suave:cubic-bezier(.2,.7,.2,1);
   --round:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --ink:#ecebe6;--mu:#9b978d;--bg:#111214;--surf:#1a1b1f;
-  --glass:rgba(30,31,36,.72);--fill:rgba(255,255,255,.055);--fill2:rgba(255,255,255,.04);
-  --rim:rgba(255,255,255,.09);--spec:rgba(255,255,255,.06);--shadow:rgba(0,0,0,.42);
-  --uni:#86a2ff;--per:#ec9566;--ok:#5ccf8e;--late:#ff7a6b;--warn:#f0b35a;--ac:#86a2ff;--on-ac:#0d1124;--info:#9b978d;--pide:#5ccf8e;--leer:#86a2ff}}
-:root[data-theme="dark"]{--ink:#ecebe6;--mu:#9b978d;--bg:#111214;--surf:#1a1b1f;--glass:rgba(30,31,36,.72);--fill:rgba(255,255,255,.055);--fill2:rgba(255,255,255,.04);--rim:rgba(255,255,255,.09);--spec:rgba(255,255,255,.06);--shadow:rgba(0,0,0,.42);--uni:#86a2ff;--per:#ec9566;--ok:#5ccf8e;--late:#ff7a6b;--warn:#f0b35a;--ac:#86a2ff;--on-ac:#0d1124;--info:#9b978d;--pide:#5ccf8e;--leer:#86a2ff}
+  --ink:#f5ecd9;--mu:#a89d8a;--bg:#151413;--surf:#1f1d1a;--glass:rgba(33,30,27,.74);--fill:rgba(250,232,157,.05);--fill2:rgba(250,232,157,.035);--rim:rgba(250,232,157,.1);--spec:rgba(255,255,255,.05);--shadow:rgba(0,0,0,.45);--uni:#c9ce3c;--per:#efb97f;--ok:#a9c23c;--late:#f07a6c;--warn:#e3c64a;--ac:#b7bc21;--on-ac:#1b1c03;--on-late:#2a0a08;--info:#a89d8a;--pide:#a9c23c;--leer:#c9ce3c}}
+:root[data-theme="dark"]{--ink:#f5ecd9;--mu:#a89d8a;--bg:#151413;--surf:#1f1d1a;--glass:rgba(33,30,27,.74);--fill:rgba(250,232,157,.05);--fill2:rgba(250,232,157,.035);--rim:rgba(250,232,157,.1);--spec:rgba(255,255,255,.05);--shadow:rgba(0,0,0,.45);--uni:#c9ce3c;--per:#efb97f;--ok:#a9c23c;--late:#f07a6c;--warn:#e3c64a;--ac:#b7bc21;--on-ac:#1b1c03;--on-late:#2a0a08;--info:#a89d8a;--pide:#a9c23c;--leer:#c9ce3c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
@@ -49,7 +46,7 @@ main{max-width:1440px;margin:0 auto}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .btn{border-radius:999px;padding:9px 15px;background:var(--fill);border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--spec);font-weight:600;font-size:15px;transition:transform .25s var(--spring)}
-.btn:active{transform:scale(.95)}.btn.p{background:var(--ac);color:#fff;border-color:transparent}.btn.s{padding:6px 12px;font-size:14px}
+.btn:active{transform:scale(.95)}.btn.p{background:var(--ac);color:var(--on-ac);border-color:transparent}.btn.s{padding:6px 12px;font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 h1{font:700 28px/1.1 var(--round);margin:0;letter-spacing:-.01em}
 h2{font:650 19px/1.2 -apple-system,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
@@ -100,7 +97,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .t::before{content:"";position:absolute;left:5px;top:12px;bottom:12px;width:3px;border-radius:3px;background:transparent}
 .t.alta::before{background:var(--late)}.t.media::before{background:var(--warn)}
 .t .chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--mu);margin-top:1px;display:grid;place-items:center;transition:all .3s var(--spring)}
-.t.hecha .chk{background:var(--ok);border-color:var(--ok)}.t.hecha .chk::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.t.hecha .chk{background:var(--ok);border-color:var(--ok)}.t.hecha .chk::after{content:"";width:6px;height:11px;border:solid var(--surf);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .t.hecha .tx{text-decoration:line-through;color:var(--mu)}
 .t .cont{min-width:0;cursor:pointer}
 .t .tx{font-size:15.5px;line-height:1.3;font-weight:560;word-break:break-word}
@@ -111,7 +108,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .t .meta:empty{display:none}.t .tx .dot{vertical-align:2px;margin-right:2px}
 .t .meta{grid-column:2;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chip{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--fill2);border:1px solid var(--rim);white-space:nowrap}
-.chip.late{color:#fff;background:var(--late);border-color:transparent}.chip.soon{color:var(--late)}
+.chip.late{color:var(--on-late);background:var(--late);border-color:transparent}.chip.soon{color:var(--late)}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--uni)}.dot.personal{background:var(--per)}
 .t.bloque{padding-top:12px;padding-bottom:12px}
 .t .rol{font:700 12px var(--round);color:var(--ac)}
@@ -137,7 +134,7 @@ details.hechas[open] summary::before{transform:rotate(90deg)}
 .seg button.on{background:var(--fill);color:var(--ink);box-shadow:0 2px 8px var(--shadow),inset 0 1px 0 var(--spec)}
 textarea,input[type=text],input[type=password],input[type=search]{width:100%;font:inherit;padding:11px 13px;border-radius:var(--r-m);border:1px solid var(--rim);background:var(--fill);color:var(--ink)}
 textarea{min-height:84px;resize:vertical}
-#b-voz[data-s="rec"]{background:var(--late);color:#fff}
+#b-voz[data-s="rec"]{background:var(--late);color:var(--on-late)}
 /* preguntas y respuestas */
 .preg{border-radius:var(--r-l);padding:14px;margin-bottom:10px}
 .preg p{margin:0 0 10px;font-size:16px;font-weight:550}
@@ -191,9 +188,9 @@ nav button{flex:1;position:relative;z-index:1;padding:9px 2px 7px;font-size:11.5
 nav button span{font-size:19px;line-height:1.1}
 nav button.on{color:var(--ink)}
 nav .gota{position:absolute;top:5px;bottom:5px;border-radius:999px;background:var(--fill);border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--spec),0 4px 14px var(--shadow);transition:left .45s var(--spring),width .45s var(--spring)}
-nav .num{position:absolute;top:3px;right:calc(50% - 22px);min-width:17px;height:17px;border-radius:9px;background:var(--late);color:#fff;font-size:11px;line-height:17px;padding:0 4px}
+nav .num{position:absolute;top:3px;right:calc(50% - 22px);min-width:17px;height:17px;border-radius:9px;background:var(--late);color:var(--on-late);font-size:11px;line-height:17px;padding:0 4px}
 /* hojas y pantallas completas */
-.velo{position:fixed;inset:0;z-index:50;background:rgba(10,12,30,.35);display:none;align-items:flex-end;justify-content:center}
+.velo{position:fixed;inset:0;z-index:50;background:rgba(21,20,19,.35);display:none;align-items:flex-end;justify-content:center}
 .velo.on{display:flex}
 .hoja{width:min(560px,100%);border-radius:var(--r-xl) var(--r-xl) 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));animation:sube .45s var(--spring)}
 @keyframes sube{from{transform:translateY(60%);opacity:.4}}
@@ -654,9 +651,9 @@ function linea(){const j=panel&&panel.jornada_actual,w=$("#linea-wrap");if(!j){w
       const a=new Date(t0);t0+=m*6e4;return`<li class="${t.id===primero?"toca":""}"><span>${hm(a)}–${hm(new Date(t0))}</span><b>${esc(tit(t))}</b><span>${m}′</span></li>`}).join("")}</ol>
       <p class="nota-lj">La barra de arriba es tu jornada, de ${hm(ini)} a ${fh}, rellena hasta ahora. La de abajo es el plan: un tramo por bloque, del tamaño de su duración. El horario empieza ahora y encadena los bloques pendientes.</p>`:"";
   cielo(ahora/tot)}
-function cielo(p){// anochecer azul pizarra → medianoche → amanecer ámbar (sin violetas)
+function cielo(p){// anochecer citrón y canela → medianoche laca tostada → amanecer siena y Nápoles
   const lerp=(a,b,k)=>a+(b-a)*k,k=Math.min(1,Math.max(0,p)),r=$(":root").style;
-  const [a,b,c]=k<.5?[[222,28,205],[215,200,225]].reduce((x,y)=>x.map((v,i)=>lerp(v,y[i],k*2))):[[215,200,225],[34,14,200]].reduce((x,y)=>x.map((v,i)=>lerp(v,y[i],(k-.5)*2)));
+  const [a,b,c]=k<.5?[[62,30,50],[-2,18,-6]].reduce((x,y)=>x.map((v,i)=>lerp(v,y[i],k*2))):[[-2,18,-6],[36,30,52]].reduce((x,y)=>x.map((v,i)=>lerp(v,y[i],(k-.5)*2)));
   r.setProperty("--h1",a);r.setProperty("--h2",b);r.setProperty("--h3",c)}
 function badge(){const n=abiertas().filter(t=>cubo(t)==="hoy").length;try{navigator.setAppBadge&&(n?navigator.setAppBadge(n):navigator.clearAppBadge())}catch{}
   const b=$('nav button[data-v="tar"]');b.querySelector(".num")?.remove();if(n)b.insertAdjacentHTML("beforeend",`<span class="num">${n}</span>`)}

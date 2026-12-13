@@ -358,6 +358,56 @@ nav .num{box-shadow:0 0 0 2px var(--surf);font-variant-numeric:tabular-nums}
   a:hover{text-decoration-color:currentColor}}
 @media (min-width:1024px){
   .grid3 .panel>.cab{background:var(--surf);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--rim)}}
+/* ---------- pulido (skills impeccable, emil-design-eng, charles-ux-animation, charles-design-laws) ----------
+   Movimiento con nombre: lo que entra o sale, ease-out fuerte; lo que se desplaza en pantalla, ease-in-out.
+   Pulsar responde al momento (< 150 ms); nada de la interfaz pasa de 300 ms; sin rebotes en el día a día. */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);--ease-hoja:cubic-bezier(.32,.72,0,1);
+  --t-pulsar:140ms;--t-ui:200ms;--t-hoja:260ms;--spring:var(--ease-out)}
+/* pulsar: respuesta en el mismo fotograma */
+.btn{transition:transform var(--t-pulsar) var(--ease-out),box-shadow var(--t-ui) var(--ease-out),background-color var(--t-ui) ease}
+.mas{transition:transform var(--t-pulsar) var(--ease-out),background-color var(--t-ui) ease}
+.mas:active{transform:scale(.94)}
+.seg button{transition:background-color var(--t-ui) ease,color var(--t-ui) ease,box-shadow var(--t-ui) ease,transform var(--t-pulsar) var(--ease-out)}
+.seg button:active,.rapidos button:active{transform:scale(.96)}
+.rapidos button{transition:transform var(--t-pulsar) var(--ease-out),background-color var(--t-ui) ease}
+nav button span{display:inline-block;transition:transform var(--t-pulsar) var(--ease-out)}
+nav button:active span{transform:scale(.88)}
+nav button{transition:color var(--t-ui) ease}
+nav .gota{transition:left 240ms var(--ease-in-out),width 240ms var(--ease-in-out)}
+.t{transition:transform var(--t-ui) var(--ease-out),opacity var(--t-ui) var(--ease-out),max-height 240ms var(--ease-in-out),background-color 150ms ease}
+.t .chk{position:relative;transition:background-color 150ms ease,border-color 150ms ease,transform var(--t-pulsar) var(--ease-out)}
+.t .chk:active{transform:scale(.88)}
+.rem{transition:transform var(--t-ui) var(--ease-out),box-shadow var(--t-ui) var(--ease-out)}
+.carta{transition:transform 240ms var(--ease-out),opacity 200ms var(--ease-out)}
+.prog i{transition:width 300ms var(--ease-in-out)}
+details.hechas summary::before{transition:transform 150ms var(--ease-out);margin-right:4px;content:"▸"}
+/* entradas: nunca desde la nada, sin rebote */
+.hoja{animation:sube var(--t-hoja) var(--ease-hoja)}
+@keyframes sube{from{transform:translateY(28px);opacity:0}}
+.lj-det{animation:aparece var(--t-ui) var(--ease-out);transform-origin:top center}
+@keyframes aparece{from{transform:scale(.97);opacity:0}}
+.toast.on{animation:toast-in var(--t-ui) var(--ease-out)}
+@keyframes toast-in{from{transform:translate(-50%,10px);opacity:0}}
+@media (min-width:700px){.hoja{animation:aparece var(--t-hoja) var(--ease-out)}}
+.tira:empty{display:none}
+/* foco visible también en lo que no es botón nativo */
+[role=button]:focus-visible,[tabindex]:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+nav button:focus-visible{outline-offset:-2px}
+.linea-wrap:focus-visible{outline-offset:4px}
+/* tipografía: titulares equilibrados, cifras alineadas */
+h1,h2,h3,.preg p,.full .que{text-wrap:balance}
+p,.t .dt,.rem .res{text-wrap:pretty}
+.lj-txt,.chip,.lj-det li>span:first-child,.mc-num,.stats{font-variant-numeric:tabular-nums}
+/* zonas táctiles ≥ 44 px en el móvil (Fitts): crece la zona, no el dibujo */
+@media (pointer:coarse){
+  .btn.s{position:relative}
+  .btn.s::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,44px);transform:translateY(-50%)}
+  .mas{width:44px;height:44px}
+  .seg button{min-height:44px}
+  .t .chk::before{content:"";position:absolute;inset:-10px}
+  details.hechas summary{min-height:44px;display:flex;align-items:center}
+  .avisos summary{padding:13px 0}
+  .rapidos button{width:44px;height:44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -466,7 +516,7 @@ const sinRed=e=>!navigator.onLine||e instanceof TypeError;
 // ---------- archivos grandes fuera de GitHub (RASD R31) ----------
 // Fotos, audios, PDF… van al servidor (archivos.py); en el vault solo queda la nota con el enlace.
 const GRANDE=/\.(pdf|jpe?g|png|heic|heif|gif|webp|m4a|mp3|aac|webm|ogg|opus|wav|mp4|mov)$/i;
-const ARCH_DEF={base:"https://130-110-19-69.sslip.io",secreto:"J6rspPjIcqtHIux_8tPfg024"};
+const ARCH_DEF={base:"https://130-110-19-69.sslip.io",secreto:""};
 const archCfg=()=>{try{return JSON.parse(st.get("archivos"))||ARCH_DEF}catch{return ARCH_DEF}};
 const rutaUrl=p=>p.split("/").map(encodeURIComponent).join("/");
 const urlArch=p=>{const a=archCfg();return `${a.base}/${a.secreto}/${rutaUrl(p)}`};
@@ -759,7 +809,7 @@ const MAPS=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURICompon
 function htmlViaje(){const v=panel.viaje;if(!v)return"";const hoy=hoyReal(),ps=(v.paradas||[]).filter(q=>q.estado!=="quitada"&&q.dia===hoy);
   return`<div class="panel glass" style="margin-top:12px"><h2>✈️ ${esc(v.destino)} <span class="mu">${v.desde===v.hasta?"hoy":`${v.desde.slice(8)}/${v.desde.slice(5,7)}–${v.hasta.slice(8)}/${v.hasta.slice(5,7)}`}</span></h2>
     ${ps.length?ps.map(q=>`<div class="resp" style="${q.estado==="hecha"?"opacity:.5":""}"><div class="q">${esc(q.hora||"")} ${esc(q.lugar)}</div>${q.nota?`<div class="a">${esc(q.nota)}</div>`:""}
-      <div class="row" style="margin-top:6px"><a class="btn s" href="${RUTA(q.lugar)}" target="_blank" rel="noopener">🧭 Cómo llegar</a><a class="btn s" href="${MAPS(q.lugar)}" target="_blank" rel="noopener">📍 Mapa y reseñas</a>${q.enlace?`<a class="btn s" href="${esc(q.enlace)}" target="_blank" rel="noopener">🔗</a>`:""}</div>${q.fuente?`<div class="f">${esc(q.fuente)}</div>`:""}</div>`).join(""):`<div class="mu">Hoy no hay paradas apuntadas.</div>`}
+      <div class="row" style="margin-top:6px"><a class="btn s" href="${RUTA(q.lugar)}" target="_blank" rel="noopener">🧭 Cómo llegar</a><a class="btn s" href="${MAPS(q.lugar)}" target="_blank" rel="noopener">📍 Mapa y reseñas</a>${/^https:\/\//i.test(q.enlace||"")?`<a class="btn s" href="${esc(q.enlace)}" target="_blank" rel="noopener">🔗</a>`:""}</div>${q.fuente?`<div class="f">${esc(q.fuente)}</div>`:""}</div>`).join(""):`<div class="mu">Hoy no hay paradas apuntadas.</div>`}
     <div class="row" style="margin-top:8px"><button class="btn s" id="v-reaj">🔁 Reajustar</button><a class="btn s" href="${MAPS("qué ver cerca "+v.destino)}" target="_blank" rel="noopener">🔎 Cerca</a></div></div>`}
 // respuestas sugeridas con el estilo de David (whatsapp_estilo.py): llegan en panel.mensajes o, más frescas,
 // en _sistema/whatsapp/sugerencias.json (el puente las escribe cada 15 min sin esperar a que se regenere el panel)

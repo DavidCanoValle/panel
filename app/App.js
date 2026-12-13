@@ -33,7 +33,7 @@ export default function App() {
         cacheEnabled
         cacheMode="LOAD_CACHE_ELSE_NETWORK"
         allowsInlineMediaPlayback
-        mediaCapturePermissionGrantType="grant"
+        mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
         geolocationEnabled
         allowsBackForwardNavigationGestures
         pullToRefreshEnabled
@@ -41,8 +41,9 @@ export default function App() {
         onError={(e) => setError(e.nativeEvent.description)}
         onShouldStartLoadWithRequest={(r) => {
           // los enlaces de fuera (Google Maps, WeBeep, reels) se abren en su app o en Safari
-          if (r.url.startsWith(PANEL) || r.url.startsWith("about:") || r.url.startsWith("blob:") || r.url.startsWith("data:")) return true;
-          Linking.openURL(r.url);
+          if (r.url.startsWith(PANEL) || r.url.startsWith("about:") || r.url.startsWith("blob:")) return true;
+          // solo lo que David toca y solo https o mapas; lo demás (scripts, iframes, data:) se ignora
+          if (r.navigationType === "click" && /^(https:|maps:|comgooglemaps:)/i.test(r.url)) Linking.openURL(r.url);
           return false;
         }}
       />

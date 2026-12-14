@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key><string>Jornada</string>
+	<key>NSMicrophoneUsageDescription</key><string>Para dictar capturas y hablar con el chat.</string>
+	<key>NSCameraUsageDescription</key><string>Para capturar fotos de apuntes o pizarras.</string>
+	<key>NSPhotoLibraryUsageDescription</key><string>Para adjuntar fotos a una captura.</string>
+	<key>NSLocationWhenInUseUsageDescription</key><string>Solo cuando pulsas «📍 Aquí» o reajustas un viaje (aprox. 1 km).</string>
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<key>UIUserInterfaceStyle</key><string>Light</string>
+</dict>
+</plist>

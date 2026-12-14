@@ -137,7 +137,7 @@ details.hechas[open] summary::before{transform:rotate(90deg)}
 .seg button.on{background:var(--fill);color:var(--ink);box-shadow:0 2px 8px var(--shadow),inset 0 1px 0 var(--spec)}
 textarea,input[type=text],input[type=password],input[type=search]{width:100%;font:inherit;padding:11px 13px;border-radius:var(--r-m);border:1px solid var(--rim);background:var(--fill);color:var(--ink)}
 textarea{min-height:84px;resize:vertical}
-#c-cap .barra{display:flex;gap:8px;align-items:center;margin-top:10px}#c-cap .sp{flex:1}
+#c-cap .cap-barra{display:flex;gap:8px;align-items:center;margin-top:10px}#c-cap .sp{flex:1}
 .btn.ic{min-width:40px;padding:9px 12px;font-size:18px;line-height:1}.btn.ic#b-voz[data-s="rec"]{font-size:14px}
 .mas{position:relative}.mas-menu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:var(--r-l);min-width:150px}
 .mas-menu[hidden]{display:none}.mas-menu .btn{justify-content:flex-start;text-align:left}
@@ -396,7 +396,7 @@ nav .num{box-shadow:0 0 0 2px var(--surf);font-variant-numeric:tabular-nums}
       <div class="panel glass" id="c-cap">
         <div class="seg" id="area"><button data-a="" class="on">Auto</button><button data-a="academico">🎓 Uni</button><button data-a="personal">🌱 Personal</button></div>
         <textarea id="txt" placeholder="¿Qué está pasando?"></textarea>
-        <div class="barra">
+        <div class="cap-barra">
           <div class="mas"><button class="btn ic" id="b-mas" type="button" aria-label="Más opciones" aria-haspopup="true" aria-expanded="false">＋</button>
             <div class="mas-menu glass" id="mas-menu" hidden><button class="btn" id="b-foto" type="button">📷 Foto</button><input type="file" id="foto" accept="image/*" capture="environment" hidden><button class="btn" id="b-psico" type="button">🧠 #psico</button><button class="btn" id="b-ubi" type="button" title="Compartir tu ubicación aproximada (~1 km)">📍 Aquí</button></div></div>
           <span class="sp"></span>

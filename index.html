@@ -787,7 +787,10 @@ function htmlViaje(){const v=panel.viaje;if(!v)return"";const hoy=hoyReal(),ps=(
     ${ps.length?ps.map(q=>`<div class="resp" style="${q.estado==="hecha"?"opacity:.5":""}"><div class="q">${esc(q.hora||"")} ${esc(q.lugar)}</div>${q.nota?`<div class="a">${esc(q.nota)}</div>`:""}
       <div class="row" style="margin-top:6px"><a class="btn s" href="${RUTA(q.lugar)}" target="_blank" rel="noopener">${ic("compass")} Cómo llegar</a><a class="btn s" href="${MAPS(q.lugar)}" target="_blank" rel="noopener">${ic("pin")} Mapa y reseñas</a>${/^https:\/\//i.test(q.enlace||"")?`<a class="btn s" href="${esc(q.enlace)}" target="_blank" rel="noopener">${ic("link")}</a>`:""}</div>${q.fuente?`<div class="f">${esc(q.fuente)}</div>`:""}</div>`).join(""):`<div class="mu">Hoy no hay paradas apuntadas.</div>`}
     <div class="row" style="margin-top:8px"><button class="btn s" id="v-reaj">${ic("refresh")} Reajustar</button><a class="btn s" href="${MAPS("qué ver cerca "+v.destino)}" target="_blank" rel="noopener">${ic("search")} Cerca</a></div></div>`}
-function pintarRecos(){const el=$("#recos");if(!el)return;const rs=(panel.recomendaciones||[]).filter(r=>!descartada(r.id));el.innerHTML=htmlViaje();
+// Cupo de Claude agotado (limite.py): lo que mandes se guarda y se procesa solo cuando vuelva
+function htmlClaude(){const c=panel.claude;if(!c||!c.agotado)return"";const h=x=>x?String(x).slice(11,16):"";
+  return`<p class="avisos">${ic("alert")} Claude sin cupo desde las ${esc(h(c.desde))}. Lo que mandes se guarda y se procesa solo cuando vuelva${c.reintento?` (próximo intento ~${esc(h(c.reintento))})`:""}.</p>`}
+function pintarRecos(){const el=$("#recos");if(!el)return;const rs=(panel.recomendaciones||[]).filter(r=>!descartada(r.id));el.innerHTML=htmlClaude()+htmlViaje();
   $("#v-reaj")&&($("#v-reaj").onclick=()=>hoja(`<h2>Reajustar el viaje</h2><textarea id="h-txt" placeholder="Llueve, vamos tarde, ¿dónde comemos cerca?, cierra a las 18…"></textarea>
     <label class="mu" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="h-ubi" checked> Mandar mi ubicación aproximada (≈1 km)</label>
     <div class="row" style="margin-top:12px"><button class="btn p" id="h-ok">Pedir reajuste</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{

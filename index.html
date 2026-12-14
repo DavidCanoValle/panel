@@ -85,7 +85,7 @@ header .row{justify-content:space-between;flex-wrap:nowrap}
 .nota-lj{margin:8px 0 0;font-size:12.5px;color:var(--mu)}
 /* secciones */
 section[hidden]{display:none}
-#cola[hidden],#area[hidden],#chat[hidden]{display:none}
+#cola[hidden],#area[hidden]{display:none}
 a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .panel{border-radius:var(--r-xl);padding:14px;margin:0 0 14px}
 .panel>.cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 10px}
@@ -137,6 +137,10 @@ details.hechas[open] summary::before{transform:rotate(90deg)}
 .seg button.on{background:var(--fill);color:var(--ink);box-shadow:0 2px 8px var(--shadow),inset 0 1px 0 var(--spec)}
 textarea,input[type=text],input[type=password],input[type=search]{width:100%;font:inherit;padding:11px 13px;border-radius:var(--r-m);border:1px solid var(--rim);background:var(--fill);color:var(--ink)}
 textarea{min-height:84px;resize:vertical}
+#c-cap .barra{display:flex;gap:8px;align-items:center;margin-top:10px}#c-cap .sp{flex:1}
+.btn.ic{min-width:40px;padding:9px 12px;font-size:18px;line-height:1}.btn.ic#b-voz[data-s="rec"]{font-size:14px}
+.mas{position:relative}.mas-menu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:var(--r-l);min-width:150px}
+.mas-menu[hidden]{display:none}.mas-menu .btn{justify-content:flex-start;text-align:left}
 #b-voz[data-s="rec"]{background:var(--late);color:#fff}
 /* preguntas y respuestas */
 .preg{border-radius:var(--r-l);padding:14px;margin-bottom:10px}
@@ -390,11 +394,15 @@ nav .num{box-shadow:0 0 0 2px var(--surf);font-variant-numeric:tabular-nums}
     <div>
       <div class="row" style="margin:0 0 12px"><button class="btn p" id="b-ini">☀️ Empiezo jornada</button><button class="btn" id="b-fin">🌙 Acabo jornada</button></div>
       <div class="panel glass" id="c-cap">
-        <div class="seg" id="modo"><button data-m="cap" class="on">Contar algo</button><button data-m="preg">Preguntar al sistema</button><button data-m="chat">💬 Chat</button></div>
         <div class="seg" id="area"><button data-a="" class="on">Auto</button><button data-a="academico">🎓 Uni</button><button data-a="personal">🌱 Personal</button></div>
         <textarea id="txt" placeholder="¿Qué está pasando?"></textarea>
-        <div class="row" style="margin-top:10px"><button class="btn p" id="b-cap">Guardar</button><button class="btn" id="b-voz" type="button" data-s="idle">🎙️ Hablar</button><button class="btn" id="b-foto" type="button">📷 Foto</button><input type="file" id="foto" accept="image/*" capture="environment" hidden><button class="btn" id="b-psico">🧠 #psico</button><button class="btn" id="b-ubi" type="button" title="Compartir tu ubicación aproximada (~1 km)">📍 Aquí</button></div>
-        <div id="resps" style="margin-top:10px"></div><div id="chat" hidden></div>
+        <div class="barra">
+          <div class="mas"><button class="btn ic" id="b-mas" type="button" aria-label="Más opciones" aria-haspopup="true" aria-expanded="false">＋</button>
+            <div class="mas-menu glass" id="mas-menu" hidden><button class="btn" id="b-foto" type="button">📷 Foto</button><input type="file" id="foto" accept="image/*" capture="environment" hidden><button class="btn" id="b-psico" type="button">🧠 #psico</button><button class="btn" id="b-ubi" type="button" title="Compartir tu ubicación aproximada (~1 km)">📍 Aquí</button></div></div>
+          <span class="sp"></span>
+          <button class="btn ic" id="b-voz" type="button" data-s="idle" aria-label="Hablar">🎙️</button>
+          <button class="btn p" id="b-cap">Guardar</button>
+        </div>
       </div>
     </div>
     <div><div id="recos"></div><div id="preguntas"></div><div id="hoy-vacio"></div></div>
@@ -450,7 +458,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const st={get(k){try{return localStorage.getItem(k)||""}catch{return""}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const limpio=s=>String(s??"").replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,"$1").replace(/\[\[([^\]]*)\]\]/g,(m,x)=>x.split("/").pop());
-let area="",modo="cap",panel=null,T=[],filtroBan="pide";
+let area="",panel=null,T=[],filtroBan="pide";
 const cfg=()=>({own:st.get("own"),rep:(st.get("rep")||"sistema-ia-personal").replace(/^vault-erasmus$/i,"sistema-ia-personal"),tok:st.get("tok")});
 let colaAviso=false;
 function toast(m,ms=2600){if(colaAviso){colaAviso=false;m="📴 Sin conexión: guardado, se envía al volver la red";ms=3600}const t=$("#toast");t.textContent=m;t.classList.remove("on");void t.offsetWidth;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms)}
@@ -722,50 +730,6 @@ function pintarPreguntas(){const el=$("#preguntas"),qs=(panel.preguntas||[]);el.
     d.querySelectorAll("button:not([data-otra])").forEach(b=>b.onclick=()=>resp(b.textContent));
     d.querySelector("[data-otra]").onclick=()=>hoja(`<h2>Tu respuesta</h2><p class="mu">${esc(q.texto)}</p><textarea id="h-txt" placeholder="Escríbela como quieras"></textarea><div class="row" style="margin-top:12px"><button class="btn p" id="h-ok">Responder</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{
       const ok=()=>{const v=$("#h-txt").value.trim();if(!v)return;cerrarHoja();resp(v)};$("#h-ok").onclick=ok;setTimeout(()=>$("#h-txt").focus(),200)});el.appendChild(d)});hoyVacio()}
-// ---------- chat al momento (RASD R26, NF1) ----------
-// Lo sencillo lo contesta al momento un modelo de Groq (la misma clave que la voz) con el estado del panel.
-// Lo que hay que hacer (apuntar, cambiar, preparar un mensaje) o buscar en clases y PDFs se manda al sistema
-// como captura o consulta, que lo hace Claude en su ciclo. Salud y notas del psicólogo no salen del vault.
-// Nada se envía a terceros desde aquí: los borradores se confirman en la Bandeja.
-const CRISIS=/suicid|matarme|quitarme la vida|no quiero (vivir|existir|seguir)|autolesi|hacerme da[ñn]o|cortarme|desaparecer para siempre/i;
-const RECURSOS="Me importa cómo estás. ¿Estás a salvo ahora mismo? Si puedes, habla hoy con alguien de confianza. Si estás en peligro: 112 (Italia y España). Telefono Amico: 02 2327 2327 · Samaritans Onlus: 06 77208977 · España: 024. También el Counselling Psicológico del PoliMi. Le paso esto al psicólogo del sistema.";
-const CHAT=()=>{try{return JSON.parse(st.get("chat")||"[]")}catch{return[]}};
-const guardarChat=c=>st.set("chat",JSON.stringify(c.slice(-40)));
-function contextoChat(){const P=panel||{},ab=abiertas().slice().sort(orden).slice(0,25);
-  return JSON.stringify({ahora:iso(),dia_jornada:P.dia_jornada,jornada_abierta:!!P.jornada_actual,
-    plan:{jornada:(P.plan||{}).jornada,bloques:((P.plan||{}).bloques||[]).map(b=>{const t=tarea(b.id);return{tarea:t?limpio(tit(t)):b.id,rol:b.rol,min:b.min,nota:limpio(b.nota||""),hecha:t?.estado==="hecha"}})},
-    tareas_abiertas:ab.map(t=>({titulo:limpio(tit(t)),limite:t.limite,inicio:t.inicio,prioridad:t.prioridad,area:t.area,asig:t.asig})),
-    anuncios:(P.anuncios||[]).slice(0,8).map(a=>({texto:limpio(a.texto||a.titulo||""),fecha:a.fecha})),
-    respuestas_recientes:(P.respuestas||[]).slice(-3).map(r=>({p:r.pregunta,r:limpio(r.respuesta||"")})),
-    borradores_pendientes:(P.borradores||[]).filter(b=>b.estado==="pendiente").map(b=>({canal:b.canal,para:b.para})),
-    tarjetas_hoy:(P.tarjetas_hoy||[]).length,viaje:P.viaje||null})}
-const CHAT_SIS=`Eres el asistente personal de David (estudiante Erasmus en el Politecnico di Milano). Hablas en español, corto y directo, sin relleno.
-Respondes al momento con el ESTADO que te paso (plan de la jornada, tareas, anuncios). No inventes datos: si algo no está en el estado, dilo y deriva.
-Devuelve SOLO JSON: {"respuesta":"…","accion":null|"capturar"|"consultar","texto":"…"}
-- "capturar": David te cuenta algo que el sistema debe guardar o hacer (apuntar una tarea o evento, cambiar el plan, preparar un correo o un WhatsApp, cómo se siente). "texto" = lo que contó, en primera persona y completo. En "respuesta" di que se lo pasas al sistema.
-- "consultar": pregunta sobre el CONTENIDO de una asignatura (qué entra, qué dijo el profesor, un concepto) que no se responde con el estado. "texto" = la pregunta literal. Di que la respuesta con fuente llega en unos minutos.
-- null: lo has respondido tú con el estado.
-Nunca digas que has enviado nada a nadie: los mensajes los confirma David en la Bandeja.`;
-async function chatear(v){const c=CHAT();c.push({de:"yo",t:v,h:iso()});guardarChat(c);pintarChat();
-  let r;
-  if(CRISIS.test(v)){r={respuesta:RECURSOS,accion:"capturar",texto:v+" #psico"}}
-  else{try{const hist=c.slice(-10,-1).map(m=>({role:m.de==="yo"?"user":"assistant",content:m.t}));
-      const g=await groq("chat/completions",{model:st.get("groqModel")||"llama-3.3-70b-versatile",temperature:0.2,response_format:{type:"json_object"},
-        messages:[{role:"system",content:CHAT_SIS+"\nESTADO:\n"+contextoChat()},...hist,{role:"user",content:v}]},true);
-      r=JSON.parse(g.choices[0].message.content||"{}")}
-    catch(e){r={respuesta:`No puedo contestar al momento (${e.message}). Se lo paso al sistema.`,accion:"capturar",texto:v}}}
-  let nota="";
-  try{if(r.accion==="capturar"){await capturar("texto",(r.texto||v).trim(),"",{via:"chat"});nota="📥 Pasado al sistema"}
-    else if(r.accion==="consultar"){const q=(r.texto||v).trim();await capturar("pregunta",q,"",{via:"chat"});const p=JSON.parse(st.get("consultas")||"[]");p.push(q);st.set("consultas",JSON.stringify(p));nota="🔎 Consulta enviada: la respuesta sale en «Preguntar al sistema»"}}
-  catch(e){nota="⚠️ "+e.message}
-  if(colaAviso){colaAviso=false;nota="📴 Sin conexión: guardado, se envía al volver la red"}
-  const c2=CHAT();c2.push({de:"sis",t:String(r.respuesta||"…"),nota,h:iso()});guardarChat(c2);pintarChat()}
-function pintarChat(){const el=$("#chat");if(!el||el.hidden)return;const c=CHAT().slice(-20),bp=((panel||{}).borradores||[]).filter(b=>b.estado==="pendiente").length;
-  el.innerHTML=(c.length?"":`<div class="mu">Pregúntame por tu día, tus tareas o cuéntame algo. Lo que haya que hacer se lo paso al sistema.</div>`)+
-    c.map(m=>`<div class="resp" style="${m.de==="yo"?"margin-left:18%;text-align:right":"margin-right:10%"}"><div class="${m.de==="yo"?"q":"a"}">${esc(m.t)}</div>${m.nota?`<div class="f">${esc(m.nota)}</div>`:""}</div>`).join("")+
-    (bp?`<div class="row" style="margin-top:8px"><span class="mu">📤 ${bp} mensaje${bp>1?"s":""} esperando tu confirmación</span><button class="btn s" id="chat-ban">Revisar y enviar</button></div>`:"")+
-    (c.length?`<div class="row" style="margin-top:6px"><button class="btn s" id="chat-borrar">Vaciar chat</button></div>`:"");
-  $("#chat-ban")&&($("#chat-ban").onclick=()=>irA("ban"));$("#chat-borrar")&&($("#chat-borrar").onclick=()=>{st.del("chat");pintarChat()});el.lastElementChild?.scrollIntoView?.({block:"nearest"})}
 // ---------- mensajes sin contestar y recomendaciones (RASD R37) ----------
 function hace(h){const m=Math.round((Date.now()-Date.parse(h))/6e4);return m<60?`hace ${m}′`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`}
 // Desestimar una recomendación: se apunta en el vault (_sistema/recomendaciones_descartadas.json) para que
@@ -802,13 +766,6 @@ function pintarRecos(){const el=$("#recos");if(!el)return;const rs=(panel.recome
   el.querySelectorAll(".reco").forEach(gestoReco);hoyVacio();
   el.querySelectorAll("[data-trocear]").forEach(b=>b.onclick=async()=>{const t=tarea(b.dataset.trocear);b.disabled=true;try{await capturar("trocear",`Trocear: ${t?tit(t):b.dataset.trocear}`,"",{id:b.dataset.trocear});toast("✂️ Pedido: el planificador la trocea")}catch(e){b.disabled=false;toast(e.message)}});
 }
-function pintarRespuestas(){const rs=(panel.respuestas||[]).slice().reverse(),conR=rs.filter(r=>r.respuesta),pendS=rs.filter(r=>!r.respuesta).map(r=>r.pregunta);
-  const conocidas=new Set(rs.map(r=>r.pregunta));const loc=JSON.parse(st.get("consultas")||"[]").filter(p=>!conocidas.has(p));st.set("consultas",JSON.stringify(loc));
-  const quedan=[...loc,...pendS],hace12=Date.now()-12*36e5;
-  // en «Preguntar» se ve el historial; en «Contar algo», solo lo pendiente y lo respondido en las últimas 12 h
-  const vis=modo==="preg"?conR.slice(0,5):conR.filter(r=>r.respondida&&new Date(r.respondida)>hace12).slice(0,2);
-  $("#resps").innerHTML=quedan.map(p=>`<div class="resp"><div class="q">${esc(p)}</div><div class="a mu">⏳ Buscando en clases, anuncios y PDFs… (unos minutos)</div></div>`).join("")+
-    vis.map(r=>`<div class="resp"><div class="q">${esc(r.pregunta)}</div><div class="a">${esc(limpio(r.respuesta))}</div>${r.fuente?`<div class="f">Fuente: ${esc(r.fuente)}</div>`:""}</div>`).join("")}
 
 // ---------- bandeja ----------
 const CAT={pide:"Te piden algo",leer:"Para leer",info:"Informativo",ruido:"Ruido"};
@@ -893,7 +850,7 @@ function pintarJornadas(){const DS=["domingo","lunes","martes","miércoles","jue
 function aplanar(p){const out=[],v=new Set();for(const src of [p.paneles||{},p.completadas||{}])for(const k in src)for(const t of src[k])if(!v.has(t.id)){v.add(t.id);out.push({...t})}return out}
 function pintar(p){p=structuredClone(p);panel=p;T=aplanar(p);aplicarPend(p);const j=p.jornada_actual;
   $("#est").textContent=j?`Jornada desde las ${j.inicio.slice(11,16)}${p.ritmo&&p.ritmo.fin_habitual?` · sueles acabar a las ${p.ritmo.fin_habitual}`:""}`:"Sin jornada abierta";
-  pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRepaso();pintarRespuestas();pintarChat();pintarRecos();pintarBandeja();pintarMetas();pintarJornadas()}
+  pintarSalud(p.salud);pintarTareas();pintarPreguntas();pintarRepaso();pintarRecos();pintarBandeja();pintarMetas();pintarJornadas()}
 function pintarSalud(s){const el=$("#salud");if(!s||!s.fecha){el.hidden=true;return}
   const reciente=(Date.now()-new Date(s.fecha+"T12:00"))<2*864e5,m=Math.round((s.horas||0)*60),p=[];
   if(s.horas!=null)p.push(`😴 Dormiste ${Math.floor(m/60)} h${m%60?` ${String(m%60).padStart(2,"0")}′`:""}${s.dormir&&s.despertar?` (${s.dormir}–${s.despertar})`:""}`);
@@ -951,13 +908,12 @@ function hojaAnimo(tipo){const ini=tipo==="inicio";
 $("#b-ini").onclick=()=>hojaAnimo("inicio");$("#b-fin").onclick=()=>hojaAnimo("fin");
 
 // ---------- captura ----------
-$("#b-cap").onclick=async()=>{const v=$("#txt").value.trim();if(!v)return;try{
-  if(modo==="chat"){$("#txt").value="";await chatear(v);return}
-  if(modo==="preg"){await capturar("pregunta",v);const p=JSON.parse(st.get("consultas")||"[]");p.push(v);st.set("consultas",JSON.stringify(p));pintarRespuestas();toast("Preguntado: la respuesta aparece aquí")}
-  else{await capturar("texto",v);toast("✓ Capturado")}$("#txt").value=""}catch(e){toast(e.message)}};
-$$("#modo button").forEach(b=>b.onclick=()=>{modo=b.dataset.m;$$("#modo button").forEach(x=>x.classList.toggle("on",x===b));
-  $("#txt").placeholder={preg:"¿Qué entra en el escrito de Embedded?",chat:"Escríbeme o pulsa 🎙️"}[modo]||"¿Qué está pasando?";$("#b-cap").textContent={preg:"Preguntar",chat:"Enviar"}[modo]||"Guardar";
-  $("#area").hidden=$("#b-foto").hidden=$("#b-psico").hidden=$("#b-ubi").hidden=modo!=="cap";$("#resps").hidden=modo==="chat";$("#chat").hidden=modo!=="chat";pintarRespuestas();pintarChat()});
+$("#b-cap").onclick=async()=>{const v=$("#txt").value.trim();if(!v)return;try{await capturar("texto",v);toast("✓ Capturado");$("#txt").value=""}catch(e){toast(e.message)}};
+// «＋»: Foto, #psico y Aquí en un menú, como en la app de Claude
+{const m=$("#mas-menu"),b=$("#b-mas"),cerrar=()=>{m.hidden=true;b.setAttribute("aria-expanded","false")};
+b.onclick=e=>{e.stopPropagation();m.hidden=!m.hidden;b.setAttribute("aria-expanded",String(!m.hidden))};
+m.addEventListener("click",e=>{if(e.target.closest("button"))cerrar()});document.addEventListener("click",e=>{if(!e.target.closest(".mas"))cerrar()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")cerrar()})}
 // 📍 ubicación aproximada, solo cuando David la comparte (RASD R11): 2 decimales ≈ 1 km
 $("#b-ubi").onclick=()=>{if(!navigator.geolocation)return toast("Este navegador no da la ubicación");toast("Buscando ubicación…");
   navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude.toFixed(2),lon=p.coords.longitude.toFixed(2),txt=$("#txt").value.trim();
@@ -1006,7 +962,7 @@ Reglas:
 - Respeta nombres propios y términos: WeBeep, RASD, Polimi, nombres de profesores y asignaturas.`;
 let rec=null,trozos=[],t0=0,reloj=null;
 const vozTxt=()=>$("#b-voz");
-function vozEstado(s){const b=vozTxt();b.dataset.s=s;b.textContent={idle:"🎙️ Hablar",rec:"⏹ 0:00",work:"⏳ Escribiendo…"}[s];b.disabled=s==="work"}
+function vozEstado(s){const b=vozTxt();b.dataset.s=s;b.textContent={idle:"🎙️",rec:"⏹ 0:00",work:"⏳"}[s];b.disabled=s==="work"}
 async function groq(path,body,json){const k=st.get("groq");if(!k)throw new Error("Falta la clave de Groq (Menú → Ajustes)");
   const r=await fetch("https://api.groq.com/openai/v1/"+path,{method:"POST",headers:{Authorization:"Bearer "+k,...(json?{"Content-Type":"application/json"}:{})},body:json?JSON.stringify(body):body});
   if(!r.ok)throw new Error("Groq "+r.status);return r.json()}
@@ -1022,7 +978,7 @@ async function guardarAudio(blob,motivo){const ext=blob.type.includes("mp4")?"m4
   await capturar("audio",`Nota de voz sin transcribir (${motivo})`,`\n[🎙️ ${n}](${urlArch("00-Inbox/adjuntos/"+n)})`)}
 async function finVoz(){const blob=new Blob(trozos,{type:rec.mimeType||"audio/mp4"});vozEstado("work");
   try{const crudo=await transcribir(blob);if(!crudo){toast("No se oyó nada");return}
-    const lim=await limpiar(crudo);if(modo==="chat"){await chatear(lim);return}const t=$("#txt");t.value=(t.value.trim()?t.value.trim()+"\n":"")+lim;t.focus();toast("✓ Revísalo y pulsa Guardar")}
+    const lim=await limpiar(crudo);const t=$("#txt");t.value=(t.value.trim()?t.value.trim()+"\n":"")+lim;t.focus();toast("✓ Revísalo y pulsa Guardar")}
   catch(e){try{await guardarAudio(blob,e.message);toast("No pude transcribir: audio guardado en el Inbox")}catch(e2){toast("Error: "+e.message+" / "+e2.message)}}
   finally{vozEstado("idle")}}
 $("#b-voz").onclick=async()=>{const b=vozTxt();if(b.dataset.s==="rec"){rec.stop();return}

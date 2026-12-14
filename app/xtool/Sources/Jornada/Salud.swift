@@ -50,6 +50,9 @@ final class Salud {
         for s in await muestrasSueno(desde: ahora.addingTimeInterval(-48 * 3600)) {
             t += "\(iso.string(from: s.startDate))|\(iso.string(from: s.endDate))|\(nombre(s.value))\n"
         }
+        // Sin ningún dato (permiso aún sin aceptar o Salud vacía) no se sube nada ni se cuenta como enviado,
+        // para que el siguiente intento no espere 6 h (12:36 del 14/12: se envió vacío y bloqueó el reintento).
+        guard t.split(separator: "\n").count > 2 else { return }
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd-HH-mm"
         if await subir(con, ruta: "_sistema/salud_ios/\(f.string(from: ahora))-app.txt", texto: t) {

@@ -244,7 +244,15 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
   .hoja{border-radius:var(--r-xl);padding:22px;animation:aparece .4s var(--spring)}
 }
 @keyframes aparece{from{transform:scale(.92);opacity:0}}
-#v-cfg .panel{max-width:620px}
+#m-cfg .panel{max-width:620px}
+#v-menu>.seg,#v-tar>.seg{max-width:420px}
+@media (min-width:1024px){#tar-sub{display:none}}
+@media (max-width:1023px){.grid3>.panel{display:none}.grid3[data-sub="hoy"]>[data-c="hoy"],.grid3[data-sub="semana"]>[data-c="semana"],.grid3[data-sub="proximamente"]>[data-c="proximamente"]{display:block}}
+.reco{position:relative;touch-action:pan-y;transition:transform .25s var(--spring),opacity .25s}
+.reco .x{position:absolute;top:6px;right:4px;width:32px;height:32px;border-radius:999px;color:var(--mu);font-size:15px}
+.reco .x:hover{background:var(--fill2);color:var(--ink)}
+.reco .q{padding-right:34px}
+.reco.swipe-l{opacity:.55}
 /* ordenador: riel lateral, tres columnas de la altura de la ventana con scroll propio */
 @media (min-width:1024px){
   body{padding:16px 24px 24px calc(124px + env(safe-area-inset-left))}
@@ -257,7 +265,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0;font-size:14.5px}
   header{position:sticky;top:16px}
   .grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
   .grid3>#p-hoy-b{grid-column:auto}
-  .grid3 .panel,#p-hoy-a{max-height:calc(100dvh - var(--cabh,140px) - 44px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .grid3 .panel{max-height:calc(100dvh - var(--cabh,140px) - 44px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   #p-hoy-a{position:sticky;top:calc(var(--cabh,140px) + 30px)}
   .grid3 .panel>.cab{position:sticky;top:-14px;z-index:3;margin:-14px -14px 10px;padding:14px 16px 10px;background:var(--glass);border-radius:var(--r-xl) var(--r-xl) 0 0;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
   #v-ban:not([hidden]){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:14px;align-items:start}
@@ -388,19 +396,17 @@ nav .num{box-shadow:0 0 0 2px var(--surf);font-variant-numeric:tabular-nums}
         <div class="row" style="margin-top:10px"><button class="btn p" id="b-cap">Guardar</button><button class="btn" id="b-voz" type="button" data-s="idle">🎙️ Hablar</button><button class="btn" id="b-foto" type="button">📷 Foto</button><input type="file" id="foto" accept="image/*" capture="environment" hidden><button class="btn" id="b-psico">🧠 #psico</button><button class="btn" id="b-ubi" type="button" title="Compartir tu ubicación aproximada (~1 km)">📍 Aquí</button></div>
         <div id="resps" style="margin-top:10px"></div><div id="chat" hidden></div>
       </div>
-      <div id="recos"></div>
-      <div id="preguntas"></div>
-      <div id="repaso"></div>
     </div>
-    <div class="panel glass" id="p-hoy-a"></div>
+    <div><div id="recos"></div><div id="preguntas"></div><div id="hoy-vacio"></div></div>
   </div>
 </section>
 
 <section id="v-tar" hidden>
-  <div class="grid3">
-    <div class="panel glass" id="p-hoy-b"></div>
-    <div class="panel glass" id="p-semana"></div>
-    <div class="panel glass" id="p-prox"></div>
+  <div class="seg" id="tar-sub" role="tablist"><button data-c="hoy" class="on">Hoy</button><button data-c="semana">Esta semana</button><button data-c="proximamente">Próximamente</button></div>
+  <div class="grid3" data-sub="hoy">
+    <div class="panel glass" id="p-hoy-b" data-c="hoy"></div>
+    <div class="panel glass" id="p-semana" data-c="semana"></div>
+    <div class="panel glass" id="p-prox" data-c="proximamente"></div>
   </div>
 </section>
 
@@ -414,23 +420,26 @@ nav .num{box-shadow:0 0 0 2px var(--surf);font-variant-numeric:tabular-nums}
 </section>
 
 <section id="v-metas" hidden><div id="l-metas"></div></section>
-<section id="v-jor" hidden><div id="l-jor"></div></section>
-<section id="v-cfg" hidden><div class="panel glass"><h2>Conexión con tu vault (GitHub)</h2>
+<section id="v-rep" hidden><div id="rep-fsrs"></div><div id="rep-tar"></div></section>
+<section id="v-menu" hidden>
+  <div class="seg" id="menu-sub" role="tablist"><button data-m="jor" class="on">☾ Jornadas</button><button data-m="cfg">⚙︎ Ajustes</button></div>
+  <div id="m-jor"><div id="l-jor"></div></div>
+  <div id="m-cfg" hidden><div class="panel glass"><h2>Conexión con tu vault (GitHub)</h2>
   <p class="mu">El token se guarda solo en este móvil. Usa un token fine-grained con acceso únicamente al repo del vault (Contents: Read and write).</p>
   <label>Usuario u organización<input type="text" id="c-own"></label><br><br>
   <label>Repositorio<input type="text" id="c-rep" value="sistema-ia-personal"></label><br><br>
   <label>Token<input type="password" id="c-tok"></label><br><br>
   <label>Clave de Groq (voz)<input type="password" id="c-groq" autocomplete="off"></label><br><br>
   <label>Modelo de limpieza (opcional)<input type="text" id="c-gmod" placeholder="llama-3.3-70b-versatile"></label><br><br>
-  <button class="btn p" id="c-save">Guardar</button></div></section>
+  <button class="btn p" id="c-save">Guardar</button></div></div></section>
 </main>
 
 <nav class="glass" id="nav"><div class="gota" id="gota"></div>
-  <button data-v="hoy" class="on"><span>☀︎</span>Hoy</button><button data-v="tar"><span>☰</span>Tareas</button><button data-v="ban"><span>✉︎</span>Bandeja</button><button data-v="metas"><span>◎</span>Metas</button><button data-v="jor"><span>☾</span>Jornadas</button><button data-v="cfg"><span>⚙︎</span>Ajustes</button></nav>
+  <button data-v="hoy" class="on"><span>☀︎</span>Hoy</button><button data-v="tar"><span>☰</span>Tareas</button><button data-v="rep"><span>↻</span>Repaso</button><button data-v="ban"><span>✉︎</span>Bandeja</button><button data-v="metas"><span>◎</span>Metas</button><button data-v="menu"><span>≡</span>Menú</button></nav>
 
 <div class="velo" id="velo"><div class="hoja glass" id="hoja"></div></div>
 <div class="full" id="foco"><div class="glass"></div><div id="foco-in"></div></div>
-<div class="full" id="repaso"><div class="glass"></div><div id="repaso-in" style="width:100%;display:flex;flex-direction:column;align-items:center"></div></div>
+<div class="full" id="repaso-t"><div class="glass"></div><div id="repaso-in" style="width:100%;display:flex;flex-direction:column;align-items:center"></div></div>
 <div class="toast glass" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
@@ -446,7 +455,7 @@ let colaAviso=false;
 function toast(m,ms=2600){if(colaAviso){colaAviso=false;m="📴 Sin conexión: guardado, se envía al volver la red";ms=3600}const t=$("#toast");t.textContent=m;t.classList.remove("on");void t.offsetWidth;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms)}
 
 // ---------- GitHub ----------
-async function gh(path,opt={}){const c=cfg();if(!c.tok||!c.own)throw new Error("Configura la conexión en Ajustes");
+async function gh(path,opt={}){const c=cfg();if(!c.tok||!c.own)throw new Error("Configura la conexión en Menú → Ajustes");
   const r=await fetch(`https://api.github.com/repos/${c.own}/${c.rep}/contents/${encodeURI(path)}`,{...opt,cache:"no-store",headers:{Authorization:`Bearer ${c.tok}`,Accept:"application/vnd.github+json",...(opt.headers||{})}});
   if(!r.ok&&r.status!==404){const e=new Error(`GitHub ${r.status}`);e.status=r.status;throw e}return r.status===404?null:r.json()}
 const b64=s=>btoa(unescape(encodeURIComponent(s)));const unb64=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
@@ -591,7 +600,8 @@ async function accion(a,t){if(a==="foco")return abrirFoco(t);
   if(a==="trocear"){try{await capturar("trocear",`Trocear: ${tit(t)}${det(t)?" — "+det(t):""}`,"",{id:t.id});toast("✂️ Pedido: el planificador la trocea")}catch(e){toast(e.message)}return}
   if(a==="atasco")return hoja(`<h2>¿Qué te bloquea?</h2><p class="mu">${esc(limpio(tit(t)))}</p><textarea id="h-txt" placeholder="En una línea"></textarea><div class="row" style="margin-top:12px"><button class="btn p" id="h-ok">Enviar</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{
     $("#h-ok").onclick=async()=>{const v=$("#h-txt").value.trim();if(!v)return;try{await capturar("atasco",v,"",{id:t.id});cerrarHoja();toast("🪨 Enviado")}catch(e){toast(e.message)}}});
-  if(a==="cancelar"){if(!confirm("¿Quitar esta tarea? Queda como cancelada, no se borra."))return;try{await cancelar(t,"quitada desde el panel");if(bloques().some(b=>b.id===t.id))await guardarPlan(bloques().map(b=>b.id).filter(i=>i!==t.id));pintarTareas();toast("Quitada")}catch(e){toast(e.message)}}}
+  if(a==="cancelar")return hoja(`<h2>¿Quitar esta tarea?</h2><p class="mu">${esc(limpio(tit(t)))}</p><p class="mu">Queda como cancelada, no se borra.</p><div class="row" style="margin-top:12px"><button class="btn p" id="h-ok">Quitar</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{
+    $("#h-ok").onclick=async()=>{$("#h-ok").disabled=true;try{await cancelar(t,"quitada desde el panel");if(bloques().some(b=>b.id===t.id))await guardarPlan(bloques().map(b=>b.id).filter(i=>i!==t.id));cerrarHoja();pintarTareas();toast("Quitada")}catch(e){$("#h-ok").disabled=false;toast(e.message)}}})}
 
 // Gestos: deslizar a la derecha = hecha; a la izquierda = mañana (solo con el dedo)
 function gestos(li,t){let x0,y0,dx=0,activo=false,id=null;
@@ -616,7 +626,7 @@ function pintarPanel(el,c){const ab=abiertas().filter(t=>cubo(t)===c).sort(orden
   else{const ul=lista(el,c);ab.forEach(t=>ul.appendChild(fila(t)));if(!ab.length)ul.innerHTML=`<div class="vacio">${c==="semana"?"Semana libre":"Nada a la vista"}</div>`}
   if(hechas.length){const d=document.createElement("details");d.className="hechas";d.innerHTML=`<summary>Completadas (${hechas.length})</summary>`;
     const u=document.createElement("ul");u.className="lista";hechas.forEach(t=>u.appendChild(fila(t)));d.appendChild(u);el.appendChild(d)}
-  el.querySelector("[data-mas]").onclick=()=>altaRapida(c);const r=el.querySelector("[data-rep]");if(r)r.onclick=abrirRepaso}
+  el.querySelector("[data-mas]").onclick=()=>altaRapida(c);const r=el.querySelector("[data-rep]");if(r)r.onclick=abrirRepaso;pintarRepasoTareas()}
 function lista(el,c){const ul=document.createElement("ul");ul.className="lista";ul.dataset.c=c;el.appendChild(ul);
   if(window.Sortable)Sortable.create(ul,{group:"t",animation:220,easing:"cubic-bezier(.34,1.56,.64,1)",delay:260,delayOnTouchOnly:true,touchStartThreshold:6,
     filter:".vacio,button,input",preventOnFilter:false,draggable:".t",onEnd:soltar});return ul}
@@ -627,7 +637,7 @@ async function soltar(ev){const id=ev.item.dataset.id,t=tarea(id),de=ev.from.dat
       const f={hoy:H(),semana:sumar(H(),1),proximamente:sumar(H(),8)}[a];
       if(cubo(t)!==a)await setInicio(t,f);toast(a==="hoy"?"Para hoy":a==="semana"?"A esta semana":"A próximamente")}}
   catch(e){toast(e.message)}pintarTareas()}
-function pintarTareas(){$("#p-hoy-a")&&pintarPanel($("#p-hoy-a"),"hoy");pintarPanel($("#p-hoy-b"),"hoy");pintarPanel($("#p-semana"),"semana");pintarPanel($("#p-prox"),"proximamente");linea();badge()}
+function pintarTareas(){pintarPanel($("#p-hoy-b"),"hoy");pintarPanel($("#p-semana"),"semana");pintarPanel($("#p-prox"),"proximamente");linea();badge()}
 function altaRapida(c){hoja(`<h2>Nueva tarea · ${TIT[c]}</h2><input type="text" id="h-txt" placeholder="Título: qué hay que hacer" maxlength="80"><textarea id="h-det" placeholder="Detalle (opcional)" style="margin-top:8px;min-height:60px"></textarea><div class="seg" id="h-area" style="margin-top:10px"><button data-a="academico" class="on">🎓 Uni</button><button data-a="personal">🌱 Personal</button></div><div class="row"><button class="btn p" id="h-ok">Añadir</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{
   let ar="academico";$$("#h-area button").forEach(b=>b.onclick=()=>{ar=b.dataset.a;$$("#h-area button").forEach(x=>x.classList.toggle("on",x===b))});
   const ok=async()=>{const v=$("#h-txt").value.trim();if(!v)return;$("#h-ok").disabled=true;try{await nuevaTarea(v,$("#h-det").value.trim(),ar,{hoy:H(),semana:sumar(H(),1),proximamente:null}[c]);cerrarHoja();pintarTareas();toast("➕ Añadida")}catch(e){$("#h-ok").disabled=false;toast(e.message)}};
@@ -688,8 +698,8 @@ function cerrarFoco(){foco=null;st.del("foco");$("#foco").classList.remove("on")
 
 // ---------- repaso en tarjetas ----------
 const porRepasar=()=>abiertas().filter(t=>cubo(t)==="proximamente"||(t.aplazada||0)>=3);
-function abrirRepaso(){const cola=porRepasar();if(!cola.length)return toast("Nada que repasar");let i=0;$("#repaso").classList.add("on");
-  const sig=()=>{if(i>=cola.length){$("#repaso").classList.remove("on");pintarTareas();return toast("Repaso hecho")}const t=cola[i];
+function abrirRepaso(){const cola=porRepasar();if(!cola.length)return toast("Nada que repasar");let i=0;$("#repaso-t").classList.add("on");
+  const sig=()=>{if(i>=cola.length){$("#repaso-t").classList.remove("on");pintarTareas();pintarRepaso();return toast("Repaso hecho")}const t=cola[i];
     $("#repaso-in").innerHTML=`<div class="mu" style="margin-bottom:10px">${i+1} de ${cola.length}</div><div class="carta glass" id="carta"><span class="dot ${t.area}"></span> <span class="mu">${esc(t.asig||(t.area==="personal"?"Personal":""))}</span>
       <div class="tx">${esc(limpio(tit(t)))}</div>${det(t)?`<div class="mu" style="font-size:14.5px">${esc(limpio(det(t)))}</div>`:""}<div class="row">${chipFecha(t.limite)||(t.limite?`<span class="chip">límite ${t.limite.slice(8)}/${t.limite.slice(5,7)}</span>`:"")}${t.aplazada?`<span class="chip soon">aplazada ${t.aplazada}×</span>`:""}</div>
       ${t.nota?`<p class="mu" style="font-size:14px">${esc(limpio(t.nota))}</p>`:""}</div>
@@ -709,7 +719,8 @@ function pintarPreguntas(){const el=$("#preguntas"),qs=(panel.preguntas||[]);el.
     const resp=async v=>{d.style.opacity=.4;try{await editarJSON("_sistema/preguntas.json",xs=>{const x=xs.find(y=>y.id===q.id);if(x){x.respuesta=v;x.respondida=iso()}},`pregunta: ${q.id} respondida`,[]);
       pend("pregunta",q.id,1);panel.preguntas=panel.preguntas.filter(x=>x!==q);d.remove();toast("Respondido: "+v);vigilar()}catch(e){d.style.opacity=1;toast(e.message)}};
     d.querySelectorAll("button:not([data-otra])").forEach(b=>b.onclick=()=>resp(b.textContent));
-    d.querySelector("[data-otra]").onclick=()=>{const v=prompt(q.texto);if(v&&v.trim())resp(v.trim())};el.appendChild(d)})}
+    d.querySelector("[data-otra]").onclick=()=>hoja(`<h2>Tu respuesta</h2><p class="mu">${esc(q.texto)}</p><textarea id="h-txt" placeholder="Escríbela como quieras"></textarea><div class="row" style="margin-top:12px"><button class="btn p" id="h-ok">Responder</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{
+      const ok=()=>{const v=$("#h-txt").value.trim();if(!v)return;cerrarHoja();resp(v)};$("#h-ok").onclick=ok;setTimeout(()=>$("#h-txt").focus(),200)});el.appendChild(d)});hoyVacio()}
 // ---------- chat al momento (RASD R26, NF1) ----------
 // Lo sencillo lo contesta al momento un modelo de Groq (la misma clave que la voz) con el estado del panel.
 // Lo que hay que hacer (apuntar, cambiar, preparar un mensaje) o buscar en clases y PDFs se manda al sistema
@@ -756,6 +767,22 @@ function pintarChat(){const el=$("#chat");if(!el||el.hidden)return;const c=CHAT(
   $("#chat-ban")&&($("#chat-ban").onclick=()=>irA("ban"));$("#chat-borrar")&&($("#chat-borrar").onclick=()=>{st.del("chat");pintarChat()});el.lastElementChild?.scrollIntoView?.({block:"nearest"})}
 // ---------- mensajes sin contestar y recomendaciones (RASD R37) ----------
 function hace(h){const m=Math.round((Date.now()-Date.parse(h))/6e4);return m<60?`hace ${m}′`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`}
+// Desestimar una recomendación: se apunta en el vault (_sistema/recomendaciones_descartadas.json) para que
+// generar_panel.py no la vuelva a sacar, y aquí al momento. Las diarias (tarjetas, sueño) solo por hoy.
+const DIARIAS=new Set(["r-tarjetas","r-sueno"]);
+const RX=()=>{try{return JSON.parse(st.get("recos_x")||"{}")}catch{return{}}};
+function descartada(id){const f=RX()[id];return!!f&&(!DIARIAS.has(id)||f===hoyReal())}
+async function desestimar(id,div){const x=RX();x[id]=hoyReal();st.set("recos_x",JSON.stringify(x));
+  div.style.transform="translateX(-110%)";div.style.opacity=0;setTimeout(()=>{const p=div.closest(".panel");div.remove();if(p&&!p.querySelector(".reco"))p.remove();hoyVacio()},250);
+  try{await editarJSON("_sistema/recomendaciones_descartadas.json",xs=>{if(!xs.some(y=>y.id===id&&y.fecha===hoyReal()))xs.push({id,fecha:hoyReal()})},`recomendación desestimada: ${id}`,[]);toast("Desestimada")}catch(e){toast(e.message)}}
+function gestoReco(div){const id=div.dataset.reco;div.querySelector("[data-x]").onclick=e=>{e.stopPropagation();desestimar(id,div)};
+  let x0,y0,dx=0,activo=false,pid=null;
+  div.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"||e.target.closest("button"))return;x0=e.clientX;y0=e.clientY;dx=0;activo=false;pid=e.pointerId});
+  div.addEventListener("pointermove",e=>{if(e.pointerId!==pid)return;const ddx=e.clientX-x0,ddy=e.clientY-y0;
+    if(!activo&&ddx<-14&&Math.abs(ddx)>Math.abs(ddy)*1.6)activo=true;if(!activo)return;dx=Math.min(0,ddx);div.style.transition="none";div.style.transform=`translateX(${dx}px)`;div.classList.toggle("swipe-l",dx<-80)});
+  const fin=e=>{if(e.pointerId!==pid)return;pid=null;div.style.transition="";div.classList.remove("swipe-l");if(activo&&dx<-80)return desestimar(id,div);div.style.transform=""};
+  div.addEventListener("pointerup",fin);div.addEventListener("pointercancel",fin)}
+function hoyVacio(){const e=$("#hoy-vacio");if(e)e.innerHTML=$("#recos").children.length||$("#preguntas").children.length?"":`<div class="vacio" style="margin-top:12px">Nada pendiente por aquí. Tus tareas están en Tareas.</div>`}
 // ---------- modo viaje (RASD R38): itinerario del día con enlaces a Google Maps (sin API) ----------
 const MAPS=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q),RUTA=q=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(q);
 function htmlViaje(){const v=panel.viaje;if(!v)return"";const hoy=hoyReal(),ps=(v.paradas||[]).filter(q=>q.estado!=="quitada"&&q.dia===hoy);
@@ -763,15 +790,16 @@ function htmlViaje(){const v=panel.viaje;if(!v)return"";const hoy=hoyReal(),ps=(
     ${ps.length?ps.map(q=>`<div class="resp" style="${q.estado==="hecha"?"opacity:.5":""}"><div class="q">${esc(q.hora||"")} ${esc(q.lugar)}</div>${q.nota?`<div class="a">${esc(q.nota)}</div>`:""}
       <div class="row" style="margin-top:6px"><a class="btn s" href="${RUTA(q.lugar)}" target="_blank" rel="noopener">🧭 Cómo llegar</a><a class="btn s" href="${MAPS(q.lugar)}" target="_blank" rel="noopener">📍 Mapa y reseñas</a>${/^https:\/\//i.test(q.enlace||"")?`<a class="btn s" href="${esc(q.enlace)}" target="_blank" rel="noopener">🔗</a>`:""}</div>${q.fuente?`<div class="f">${esc(q.fuente)}</div>`:""}</div>`).join(""):`<div class="mu">Hoy no hay paradas apuntadas.</div>`}
     <div class="row" style="margin-top:8px"><button class="btn s" id="v-reaj">🔁 Reajustar</button><a class="btn s" href="${MAPS("qué ver cerca "+v.destino)}" target="_blank" rel="noopener">🔎 Cerca</a></div></div>`}
-function pintarRecos(){const el=$("#recos");if(!el)return;const ms=panel.mensajes||[],rs=panel.recomendaciones||[],av=(panel.avisos||[]).slice().reverse();el.innerHTML=(av.length?`<div class="panel glass" style="margin-top:12px"><h2>🤖 Hecho</h2>${av.map(a=>`<div class="resp"><div class="a" style="white-space:pre-wrap">${esc(limpio(a.texto))}</div><div class="f">${hace(a.fecha)}</div></div>`).join("")}</div>`:"")+htmlViaje();
+function pintarRecos(){const el=$("#recos");if(!el)return;const ms=panel.mensajes||[],rs=(panel.recomendaciones||[]).filter(r=>!descartada(r.id));el.innerHTML=htmlViaje();
   $("#v-reaj")&&($("#v-reaj").onclick=()=>hoja(`<h2>Reajustar el viaje</h2><textarea id="h-txt" placeholder="Llueve, vamos tarde, ¿dónde comemos cerca?, cierra a las 18…"></textarea>
     <label class="mu" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="h-ubi" checked> Mandar mi ubicación aproximada (≈1 km)</label>
     <div class="row" style="margin-top:12px"><button class="btn p" id="h-ok">Pedir reajuste</button><button class="btn" data-cerrar>Cancelar</button></div>`,()=>{
     $("#h-ok").onclick=async()=>{const v=$("#h-txt").value.trim()||"Reajusta el plan de hoy";$("#h-ok").disabled=true;
       const enviar=async(extra="",meta={})=>{try{await capturar("viaje",v,extra,{viaje:panel.viaje.id,...meta});cerrarHoja();toast("🔁 Pedido: el plan del viaje se reajusta en unos minutos")}catch(e){$("#h-ok").disabled=false;toast(e.message)}};
       if($("#h-ubi").checked&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{const lat=p.coords.latitude.toFixed(2),lon=p.coords.longitude.toFixed(2);enviar(`\n\n📍 ${lat}, ${lon}`,{lat,lon})},()=>enviar(),{timeout:10000,maximumAge:3e5});else enviar()}}));
-  if(rs.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💡 Recomendaciones</h2>${rs.map(r=>`<div class="resp"><div class="q">${esc(r.texto)}</div><div class="f">${esc(r.porque||"")}</div>${r.tarea?`<div class="row" style="margin-top:6px"><button class="btn s" data-trocear="${esc(r.tarea)}">✂️ Trocear</button></div>`:""}</div>`).join("")}</div>`);
+  if(rs.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💡 Recomendaciones</h2>${rs.map(r=>`<div class="resp reco" data-reco="${esc(r.id)}"><button class="x" data-x aria-label="Desestimar" title="Desestimar">✕</button><div class="q">${esc(r.texto)}</div><div class="f">${esc(r.porque||"")}</div>${r.tarea?`<div class="row" style="margin-top:6px"><button class="btn s" data-trocear="${esc(r.tarea)}">✂️ Trocear</button></div>`:""}</div>`).join("")}</div>`);
   if(ms.length)el.insertAdjacentHTML("beforeend",`<div class="panel glass" style="margin-top:12px"><h2>💬 Te escriben <span class="mu">${ms.length}</span></h2><div class="mu">WhatsApp sin contestar (48 h). «Preparar» deja un borrador para que lo confirmes.</div>${ms.map((m,i)=>`<div class="resp"><div class="q">${esc(m.nombre)}${m.grupo?` · ${esc(m.de)}`:""} <span class="mu">${hace(m.hora)}</span></div><div class="a">${esc(m.texto)}</div><div class="row" style="margin-top:6px"><button class="btn s" data-prep="${i}">✍️ Preparar respuesta</button></div></div>`).join("")}</div>`);
+  el.querySelectorAll(".reco").forEach(gestoReco);hoyVacio();
   el.querySelectorAll("[data-trocear]").forEach(b=>b.onclick=async()=>{const t=tarea(b.dataset.trocear);b.disabled=true;try{await capturar("trocear",`Trocear: ${t?tit(t):b.dataset.trocear}`,"",{id:b.dataset.trocear});toast("✂️ Pedido: el planificador la trocea")}catch(e){b.disabled=false;toast(e.message)}});
   el.querySelectorAll("[data-prep]").forEach(b=>b.onclick=()=>{const m=ms[+b.dataset.prep];
     hoja(`<h2>Responder a ${esc(m.nombre)}</h2><div class="mu" style="margin-bottom:8px">«${esc(m.texto)}»</div><textarea id="h-txt" placeholder="Qué quieres decirle (o déjalo vacío y lo propone el sistema)"></textarea>
@@ -892,9 +920,13 @@ function vigilar(){if(vig)return;let gen=panel&&panel.generado,t0=Date.now();$("
 
 // ---------- hojas ----------
 // ---------- repaso con FSRS (RASD R21d): reaprendizaje sucesivo, una fallada vuelve al final hasta acertarla ----------
-function pintarRepaso(){const ts=panel.tarjetas_hoy||[],el=$("#repaso");if(!el)return;
-  el.innerHTML=ts.length?`<div class="panel glass" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center"><div><b>🃏 Repaso</b> <span class="mu">${ts.length} ${ts.length===1?"tarjeta":"tarjetas"} · ${[...new Set(ts.map(t=>t.asig))].join(", ")}</span></div><button class="btn p s" id="b-rep">Repasar</button></div></div>`:"";
-  if(ts.length)$("#b-rep").onclick=()=>repasar(ts.slice())}
+function pintarRepaso(){const ts=panel.tarjetas_hoy||[],el=$("#rep-fsrs");if(!el)return;const por={};ts.forEach(t=>por[t.asig]=(por[t.asig]||0)+1);
+  el.innerHTML=`<div class="panel glass"><div class="cab"><h2>🃏 Tarjetas de hoy<span class="n">${ts.length}</span></h2></div>${ts.length?`<p class="mu">${Object.entries(por).map(([a,n])=>`${esc(a)} · ${n}`).join("<br>")}</p><p class="mu">Unos ${Math.max(1,Math.round(ts.length*.6))} min. Las que falles vuelven al final hasta acertarlas.</p><div class="row" style="margin-top:10px"><button class="btn p" id="b-rep">Repasar</button></div>`:`<div class="vacio">Nada que repasar hoy</div>`}</div>`;
+  if(ts.length)$("#b-rep").onclick=()=>repasar(ts.slice());
+  const b=$('nav button[data-v="rep"]');b.querySelector(".num")?.remove();if(ts.length)b.insertAdjacentHTML("beforeend",`<span class="num">${ts.length}</span>`);pintarRepasoTareas()}
+function pintarRepasoTareas(){const el=$("#rep-tar");if(!el||!panel)return;const n=porRepasar().length;
+  el.innerHTML=`<div class="panel glass" style="margin-top:12px"><div class="cab"><h2>🗂 Tareas por revisar<span class="n">${n}</span></h2></div>${n?`<p class="mu">Las de «Próximamente» y las aplazadas 3 veces o más: una a una, mantener, pasar a esta semana, trocear o quitar.</p><div class="row" style="margin-top:10px"><button class="btn" id="b-rep-t">Revisar tareas</button></div>`:`<div class="vacio">Nada que revisar</div>`}</div>`;
+  const b=$("#b-rep-t");if(b)b.onclick=abrirRepaso}
 function repasar(cola){const ses=iso(),log=[],fallo=new Set();let t;
   const guardar=async()=>{if(!log.length)return cerrarHoja();
     try{await editarJSON("_sistema/tarjetas_repasos.json",xs=>{xs.push(...log)},`repaso: ${log.filter(x=>!x.reintento).length} tarjetas`,[]);
@@ -946,13 +978,17 @@ $("#foto").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("Subi
 $$("#area button").forEach(b=>b.onclick=()=>{area=b.dataset.a;$$("#area button").forEach(x=>x.classList.toggle("on",x===b))});
 
 // ---------- navegación ----------
-function irA(v){$$("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));$$("section").forEach(s=>s.hidden=s.id!=="v-"+v);st.set("vista",v);gota();window.scrollTo({top:0})}
+function subMenu(m){$$("#menu-sub button").forEach(x=>x.classList.toggle("on",x.dataset.m===m));$("#m-jor").hidden=m!=="jor";$("#m-cfg").hidden=m!=="cfg";st.set("menu",m)}
+$$("#menu-sub button").forEach(b=>b.onclick=()=>subMenu(b.dataset.m));
+function subTar(c){$$("#tar-sub button").forEach(x=>x.classList.toggle("on",x.dataset.c===c));$("#v-tar .grid3").dataset.sub=c;st.set("tarsub",c)}
+$$("#tar-sub button").forEach(b=>b.onclick=()=>{subTar(b.dataset.c);window.scrollTo({top:0})});subTar(st.get("tarsub")||"hoy");
+function irA(v){if(v==="jor"||v==="cfg"){subMenu(v);v="menu"}else if(v==="menu")subMenu(st.get("menu")||"jor");if(!$("#v-"+v))v="hoy";$$("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));$$("section").forEach(s=>s.hidden=s.id!=="v-"+v);st.set("vista",v);gota();window.scrollTo({top:0})}
 const riel=matchMedia("(min-width:1024px)");
 try{new ResizeObserver(([e])=>document.documentElement.style.setProperty("--cabh",Math.round(e.target.getBoundingClientRect().height)+"px")).observe($("#cab"))}catch{}
 function gota(){const b=$("nav button.on");if(!b)return;const g=$("#gota");
   if(riel.matches){g.style.left=g.style.width="";g.style.top=b.offsetTop+"px";g.style.height=b.offsetHeight+"px";g.style.bottom="auto"}
   else{g.style.top=g.style.height=g.style.bottom="";g.style.left=b.offsetLeft+"px";g.style.width=b.offsetWidth+"px"}}
-addEventListener("keydown",e=>{if(e.key!=="Escape")return;cerrarHoja();$("#repaso").classList.remove("on");$("#foco").classList.remove("on")});
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;cerrarHoja();$("#repaso-t").classList.remove("on");$("#foco").classList.remove("on")});
 riel.addEventListener("change",gota);
 $$("nav button").forEach(b=>b.onclick=()=>irA(b.dataset.v));addEventListener("resize",gota);
 $("#refr").onclick=cargar;
@@ -975,7 +1011,7 @@ Reglas:
 let rec=null,trozos=[],t0=0,reloj=null;
 const vozTxt=()=>$("#b-voz");
 function vozEstado(s){const b=vozTxt();b.dataset.s=s;b.textContent={idle:"🎙️ Hablar",rec:"⏹ 0:00",work:"⏳ Escribiendo…"}[s];b.disabled=s==="work"}
-async function groq(path,body,json){const k=st.get("groq");if(!k)throw new Error("Falta la clave de Groq (Ajustes)");
+async function groq(path,body,json){const k=st.get("groq");if(!k)throw new Error("Falta la clave de Groq (Menú → Ajustes)");
   const r=await fetch("https://api.groq.com/openai/v1/"+path,{method:"POST",headers:{Authorization:"Bearer "+k,...(json?{"Content-Type":"application/json"}:{})},body:json?JSON.stringify(body):body});
   if(!r.ok)throw new Error("Groq "+r.status);return r.json()}
 async function transcribir(blob){const ext=(blob.type.includes("mp4")||blob.type.includes("m4a"))?"m4a":blob.type.includes("ogg")?"ogg":"webm";

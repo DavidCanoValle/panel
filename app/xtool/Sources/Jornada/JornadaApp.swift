@@ -1,6 +1,7 @@
 // App del iPhone (RASD R46, plan 7.3) compilada con xtool desde Linux. Hace lo mismo que la versión
 // Expo de ../App.js: el panel web dentro de una app nativa, con sus datos guardados en el móvil,
-// micrófono, cámara y ubicación. Sin datos ni tokens: el token se pone en Ajustes del panel.
+// micrófono, cámara y ubicación, y la salud de Apple Salud (Salud.swift). Sin datos ni tokens en el código:
+// el token se pone en Ajustes del panel y la app lo copia al llavero del iPhone.
 import SwiftUI
 import WebKit
 
@@ -8,8 +9,15 @@ let PANEL = URL(string: "https://davidcanovalle.github.io/panel/")!
 
 @main
 struct JornadaApp: App {
+    @Environment(\.scenePhase) private var fase
+
     var body: some Scene {
-        WindowGroup { Panel() }
+        WindowGroup {
+            Panel().task { await Salud.shared.preparar() }
+        }
+        .onChange(of: fase) { _, f in
+            if f == .active { Task { await Salud.shared.enviar(forzar: false) } }
+        }
     }
 }
 
@@ -87,6 +95,19 @@ struct Web: UIViewRepresentable {
         // micrófono y cámara: sin preguntar solo para el propio panel
         func webView(_ web: WKWebView, decideMediaCapturePermissionsFor origen: WKSecurityOrigin, initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType) async -> WKPermissionDecision {
             origen.host == PANEL.host ? .grant : .prompt
+        }
+
+        // copia la conexión de GitHub que el panel guarda en Ajustes, para que Salud pueda enviar sin el panel
+        func webView(_ web: WKWebView, didFinish n: WKNavigation!) {
+            let js = "JSON.stringify({own: localStorage.getItem('own') || '', rep: (localStorage.getItem('rep') || 'sistema-ia-personal').replace(/^vault-erasmus$/i, 'sistema-ia-personal'), tok: localStorage.getItem('tok') || ''})"
+            web.evaluateJavaScript(js) { r, _ in
+                guard let s = r as? String, let c = try? JSONDecoder().decode(Conexion.self, from: Data(s.utf8)) else { return }
+                Task { @MainActor in
+                    let habia = Conexion.leer() != nil
+                    Conexion.guardar(c)
+                    if !habia { await Salud.shared.enviar(forzar: true) }
+                }
+            }
         }
 
         func webView(_ web: WKWebView, didFail n: WKNavigation!, withError e: Error) { fallo(e) }

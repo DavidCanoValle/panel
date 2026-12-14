@@ -7,6 +7,8 @@
 	<key>NSCameraUsageDescription</key><string>Para capturar fotos de apuntes o pizarras.</string>
 	<key>NSPhotoLibraryUsageDescription</key><string>Para adjuntar fotos a una captura.</string>
 	<key>NSLocationWhenInUseUsageDescription</key><string>Solo cuando pulsas «📍 Aquí» o reajustas un viaje (aprox. 1 km).</string>
+	<key>NSHealthShareUsageDescription</key><string>Para mandar al sistema tu sueño, pasos, ejercicio, frecuencia cardiaca y entrenos (permiso del 28/11 y del 11/12).</string>
+	<key>UIBackgroundModes</key><array><string>fetch</string></array>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
 	<key>UIUserInterfaceStyle</key><string>Light</string>
 </dict>

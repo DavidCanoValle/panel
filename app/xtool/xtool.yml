@@ -2,3 +2,4 @@ version: 1
 bundleID: com.davidcanovalle.jornada
 infoPath: Info.plist
 iconPath: ../assets/icon.png
+entitlementsPath: Jornada.entitlements

@@ -618,7 +618,7 @@ async function quitarDeHoySiBloque(t){if(bloques().some(b=>b.id===t.id))await gu
 const TIT={hoy:"Hoy",semana:"Esta semana",proximamente:"Próximamente"};
 function pintarPanel(el,c){const ab=abiertas().filter(t=>cubo(t)===c).sort(orden),hechas=T.filter(t=>t.estado==="hecha"&&t.completada&&cuboHecha(t)===c);
   el.innerHTML=`<div class="cab"><h2>${TIT[c]}<span class="n">${ab.length}</span></h2><div class="row">${c==="proximamente"?`<button class="btn s" data-rep>Repasar (${porRepasar().length})</button>`:""}<button class="mas" aria-label="Añadir tarea a ${TIT[c]}" data-mas>+</button></div></div>`;
-  if(c==="hoy"){const pl=panel.plan||{},bs=bloques().filter(b=>tarea(b.id));
+  if(c==="hoy"){const pl=panel.plan||{},bs=bloques().filter(b=>{const x=tarea(b.id);return x&&x.estado!=="hecha"&&x.estado!=="cancelada"});
     if((pl.avisos||[]).length)el.insertAdjacentHTML("beforeend",`<details class="avisos"><summary>⚠️ ${pl.avisos.length===1?"1 aviso":pl.avisos.length+" avisos"} del plan</summary>${pl.avisos.map(a=>`<p style="margin:6px 0">${esc(a)}</p>`).join("")}</details>`);
     el.insertAdjacentHTML("beforeend",`<div class="sub">Plan · arrastra para ordenar</div>`);
     const ul=lista(el,"bloques");bs.forEach(b=>ul.appendChild(fila(tarea(b.id),{bloque:b})));if(!bs.length)ul.innerHTML='<div class="vacio">Arrastra aquí lo que vas a hacer, en orden</div>';
@@ -633,7 +633,7 @@ function lista(el,c){const ul=document.createElement("ul");ul.className="lista";
     filter:".vacio,button,input",preventOnFilter:false,draggable:".t",onEnd:soltar});return ul}
 async function soltar(ev){const id=ev.item.dataset.id,t=tarea(id),de=ev.from.dataset.c,a=ev.to.dataset.c;if(!t||(de===a&&ev.oldIndex===ev.newIndex))return;
   const plan=bloques().map(b=>b.id);
-  try{if(a==="bloques"){const ids=[...ev.to.querySelectorAll(".t")].map(x=>x.dataset.id);if(cubo(t)!=="hoy")await setInicio(t,H());await guardarPlan(ids);toast(de==="bloques"?"Plan reordenado":"Añadida al plan")}
+  try{if(a==="bloques"){const ids=[...ev.to.querySelectorAll(".t")].map(x=>x.dataset.id);bloques().forEach(b=>{const x=tarea(b.id);if(x&&x.estado==="hecha"&&!ids.includes(b.id))ids.push(b.id)});if(cubo(t)!=="hoy")await setInicio(t,H());await guardarPlan(ids);toast(de==="bloques"?"Plan reordenado":"Añadida al plan")}
     else{if(de==="bloques")await guardarPlan(plan.filter(i=>i!==id));
       const f={hoy:H(),semana:sumar(H(),1),proximamente:sumar(H(),8)}[a];
       if(cubo(t)!==a)await setInicio(t,f);toast(a==="hoy"?"Para hoy":a==="semana"?"A esta semana":"A próximamente")}}

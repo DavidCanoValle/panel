@@ -20,8 +20,9 @@ final class Salud {
     func preparar() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         try? await store.requestAuthorization(toShare: [], read: tipos)
-        store.enableBackgroundDelivery(for: sueno, frequency: .immediate) { _, _ in }
+        _ = try? await store.enableBackgroundDelivery(for: sueno, frequency: .immediate)
         let q = HKObserverQuery(sampleType: sueno, predicate: nil) { _, fin, _ in
+            nonisolated(unsafe) let fin = fin  // HealthKit permite llamarlo desde cualquier hilo
             Task { @MainActor in await Salud.shared.enviar(forzar: false); fin() }
         }
         store.execute(q)

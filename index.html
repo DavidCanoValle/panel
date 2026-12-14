@@ -415,6 +415,7 @@ nav .num{box-shadow:0 0 0 2px var(--surf);font-variant-numeric:tabular-nums}
 
 <section id="v-metas" hidden><div id="l-metas"></div></section>
 <section id="v-jor" hidden><div id="l-jor"></div></section>
+<section id="v-sis" hidden><div id="l-sis"></div></section>
 <section id="v-cfg" hidden><div class="panel glass"><h2>Conexión con tu vault (GitHub)</h2>
   <p class="mu">El token se guarda solo en este móvil. Usa un token fine-grained con acceso únicamente al repo del vault (Contents: Read and write).</p>
   <label>Usuario u organización<input type="text" id="c-own"></label><br><br>
@@ -426,7 +427,7 @@ nav .num{box-shadow:0 0 0 2px var(--surf);font-variant-numeric:tabular-nums}
 </main>
 
 <nav class="glass" id="nav"><div class="gota" id="gota"></div>
-  <button data-v="hoy" class="on"><span>☀︎</span>Hoy</button><button data-v="tar"><span>☰</span>Tareas</button><button data-v="ban"><span>✉︎</span>Bandeja</button><button data-v="metas"><span>◎</span>Metas</button><button data-v="jor"><span>☾</span>Jornadas</button><button data-v="cfg"><span>⚙︎</span>Ajustes</button></nav>
+  <button data-v="hoy" class="on"><span>☀︎</span>Hoy</button><button data-v="tar"><span>☰</span>Tareas</button><button data-v="ban"><span>✉︎</span>Bandeja</button><button data-v="metas"><span>◎</span>Metas</button><button data-v="jor"><span>☾</span>Jornadas</button><button data-v="sis"><span>✓</span>Sistema</button><button data-v="cfg"><span>⚙︎</span>Ajustes</button></nav>
 
 <div class="velo" id="velo"><div class="hoja glass" id="hoja"></div></div>
 <div class="full" id="foco"><div class="glass"></div><div id="foco-in"></div></div>
@@ -1004,8 +1005,30 @@ $("#b-voz").onclick=async()=>{const b=vozTxt();if(b.dataset.s==="rec"){rec.stop(
   catch(e){toast("Sin micrófono: "+e.message)}};
 vozEstado("idle");
 
+// ---------- pendientes del sistema: cada punto se marca «hecho» solo cuando el servidor lo comprueba con una señal real ----------
+let PS=null;
+const PS_ESTADO={pendiente:["Por hacer","late"],error:["Error al comprobar","late"],sin_comprobacion:["Sin comprobación","soon"],hecho:["Hecho",""]};
+async function leerPendientes(){try{const f=await gh("_sistema/pendientes_estado.json");PS=f?JSON.parse(unb64(f.content)):{items:[],comprobado:null};st.set("pend",JSON.stringify(PS))}
+  catch(e){if(!PS){try{PS=JSON.parse(st.get("pend")||"null")}catch{}}if(!PS)PS={error:e.message,items:[]}}pintarPendientes()}
+function pintarPendientes(){const el=$("#l-sis");if(!el||!PS)return;const its=PS.items||[],n=k=>its.filter(i=>k.includes(i.estado));
+  const fila=i=>{const[tx,cl]=PS_ESTADO[i.estado]||[i.estado,""];
+    return`<div style="padding:10px 2px;border-top:1px solid var(--rim)"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><b>${esc(i.titulo)}</b><span class="chip ${cl}">${esc(tx)}</span></div>
+    <div class="mu" style="margin-top:3px">${esc(i.detalle||"")}${i.estado==="hecho"&&i.hecho_desde?` · desde ${hace(i.hecho_desde)}`:""}</div>
+    ${i.estado!=="hecho"&&i.pasos?`<div style="margin-top:5px;font-size:14px;white-space:pre-wrap">${esc(i.pasos)}</div>`:""}
+    <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><span class="chip">${esc(i.donde||"")}</span>${/^https:\/\//.test(i.enlace||"")&&i.estado!=="hecho"?`<a class="btn s" href="${esc(i.enlace)}" target="_blank" rel="noopener">Abrir enlace</a>`:""}</div></div>`};
+  const grupo=(tit,lista,vacio)=>`<div class="panel glass"><h2>${tit} <span class="mu">${lista.length}</span></h2>${lista.map(fila).join("")||`<div class="vacio">${vacio}</div>`}</div>`;
+  const edad=PS.comprobado?(Date.now()-Date.parse(PS.comprobado))/6e4:null,viejo=edad==null||edad>120;
+  const cab=PS.error?`No se pudo leer: ${esc(PS.error)}`:!PS.comprobado?"El comprobador del servidor aún no ha corrido.":viejo?`⚠️ El comprobador no da señales desde ${hace(PS.comprobado)}.`:`Comprobado por el servidor ${hace(PS.comprobado)} (cada minuto, sin IA).`;
+  el.innerHTML=`<div class="panel glass"><div class="row" style="justify-content:space-between;align-items:center"><h2>Pendientes del sistema</h2><button class="mas" id="ps-r" aria-label="Actualizar">↻</button></div>
+    <p class="mu" style="margin:6px 0 0${viejo?";color:var(--late)":""}">${cab}</p><p class="mu" style="margin:4px 0 0">Un punto solo pasa a «Hecho» cuando se comprueba de verdad. Los «Sin comprobación» los cierras tú diciéndolo.</p></div>`
+    +grupo("Por hacer",n(["pendiente","error"]),"Nada por hacer 🙌")+grupo("Sin comprobación",n(["sin_comprobacion"]),"Todo se comprueba solo")
+    +`<details class="panel glass"><summary><b>Hechos</b> <span class="mu">${n(["hecho"]).length}</span></summary>${n(["hecho"]).map(fila).join("")||'<div class="vacio">Aún ninguno comprobado</div>'}</details>`;
+  $("#ps-r").onclick=()=>{leerPendientes();toast("Actualizando…")};
+  const b=$('nav button[data-v="sis"]');b.querySelector(".num")?.remove();const k=n(["pendiente","error"]).length;if(k)b.insertAdjacentHTML("beforeend",`<span class="num">${k}</span>`)}
+let _psT=0;setInterval(()=>{if(document.hidden||!cfg().tok)return;const vis=!$('#v-sis').hidden;if(vis||Date.now()-_psT>12e4){_psT=Date.now();leerPendientes()}},15e3);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&cfg().tok)leerPendientes()});
 // ---------- arranque ----------
-irA(cfg().tok?(st.get("vista")||"hoy"):"cfg");cargar();
+irA(cfg().tok?(st.get("vista")||"hoy"):"cfg");cargar();if(cfg().tok){try{PS=JSON.parse(st.get("pend")||"null");PS&&pintarPendientes()}catch{}leerPendientes()}
 const fg=st.get("foco");if(fg)setTimeout(()=>{try{const f=JSON.parse(fg),t=tarea(f.id);if(t)correr(t,f)}catch{}},1500);
 pintarCola();vaciarCola();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});

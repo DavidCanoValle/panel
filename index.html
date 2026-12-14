@@ -642,12 +642,12 @@ function linea(){const j=panel&&panel.jornada_actual,w=$("#linea-wrap");if(!j){w
   const tot=(fin-ini)/6e4,lleva=(Date.now()-ini)/6e4,ahora=Math.min(tot,Math.max(0,lleva)),quedan=tot-lleva;
   $("#lj-a").innerHTML=`<span>Llevas <b>${dur(lleva)}</b></span><span>${quedan>0?`quedan <b>${dur(quedan)}</b> · fin habitual ${fh}`:`pasado tu fin habitual (${fh})`}</span>`;
   $("#linea").innerHTML=`<div class="ya" style="width:${ahora/tot*100}%"></div><div class="ahora" style="left:${ahora/tot*100}%"></div>`;
-  const bs=bloques().map(b=>[b,tarea(b.id)]).filter(([b,t])=>t),pend=bs.filter(([b,t])=>t.estado!=="hecha"),hechos=bs.length-pend.length;
-  const minPend=pend.reduce((a,[b,t])=>a+minutos(b,t),0),acaba=new Date(Date.now()+minPend*6e4),sobra=Math.round(minPend-Math.max(0,quedan));
-  const primero=pend[0]&&pend[0][1].id;
+  const bs=bloques().map(b=>[b,tarea(b.id)]).filter(([b,t])=>t),porHacer=bs.filter(([b,t])=>t.estado!=="hecha"),hechos=bs.length-porHacer.length;
+  const minPend=porHacer.reduce((a,[b,t])=>a+minutos(b,t),0),acaba=new Date(Date.now()+minPend*6e4),sobra=Math.round(minPend-Math.max(0,quedan));
+  const primero=porHacer[0]&&porHacer[0][1].id;
   $("#tira").innerHTML=bs.map(([b,t])=>`<i class="${t.area} ${t.estado==="hecha"?"hecho":""} ${t.id===primero?"toca":""}" style="flex-grow:${minutos(b,t)}" title="${esc(tit(t))} · ${minutos(b,t)}′"></i>`).join("");
   $("#tira").hidden=!bs.length;
-  $("#lj-b").innerHTML=bs.length?`<span>Plan <b>${hechos}/${bs.length}</b> · ${pend.length?`${dur(minPend)} pendientes · acabas ~<b>${hm(acaba)}</b>`:"todo hecho"}</span>${sobra>0?`<b class="mal">sobran ${dur(sobra)}</b>`:`<span class="pista">Ver horario ${$("#lj-det").hidden?"▾":"▴"}</span>`}`
+  $("#lj-b").innerHTML=bs.length?`<span>Plan <b>${hechos}/${bs.length}</b> · ${porHacer.length?`${dur(minPend)} pendientes · acabas ~<b>${hm(acaba)}</b>`:"todo hecho"}</span>${sobra>0?`<b class="mal">sobran ${dur(sobra)}</b>`:`<span class="pista">Ver horario ${$("#lj-det").hidden?"▾":"▴"}</span>`}`
     :`<span>Sin plan todavía: arrastra tareas al plan de Hoy</span>`;
   let t0=Date.now();$("#lj-det").innerHTML=bs.length?`<ol>${bs.map(([b,t])=>{const m=minutos(b,t);if(t.estado==="hecha")return`<li class="hecho"><span>hecho</span><b>${esc(tit(t))}</b><span>${m}′</span></li>`;
       const a=new Date(t0);t0+=m*6e4;return`<li class="${t.id===primero?"toca":""}"><span>${hm(a)}–${hm(new Date(t0))}</span><b>${esc(tit(t))}</b><span>${m}′</span></li>`}).join("")}</ol>
@@ -843,7 +843,7 @@ function pintarBandeja(){pintarBorradores();const co=panel.correo||{},rem=co.rem
       c.insertAdjacentHTML("beforeend",`<div class="pie"><a href="https://mail.google.com/mail/u/0/#all/${encodeURIComponent((r.hilos||[])[0]||"")}" target="_blank" rel="noopener">${n>1?`Ver los ${n} correos`:"Ver el correo"}</a><button class="btn s">Marcar ${n>1?"leídos":"leído"} en Gmail</button></div>`);
       c.querySelector(".pie button").onclick=async()=>{c.style.opacity=.4;try{await encolar(r.hilos||[]);pend("correo",(r.hilos||[]).join(","),r.hilos||[]);panel.correo.remitentes=panel.correo.remitentes.filter(x=>x!==r);toast("✓ Se marcará leído en Gmail");pintarBandeja()}catch(e){c.style.opacity=1;toast(e.message)}};
       el.appendChild(c)})}
-  const nb=$('nav button[data-v="ban"]');nb.querySelector(".num")?.remove();const pend=an.length+(cuenta.pide||0)+(panel.borradores||[]).filter(b=>b.estado==="pendiente").length;if(pend)nb.insertAdjacentHTML("beforeend",`<span class="num">${pend}</span>`)}
+  const nb=$('nav button[data-v="ban"]');nb.querySelector(".num")?.remove();const nAvisos=an.length+(cuenta.pide||0)+(panel.borradores||[]).filter(b=>b.estado==="pendiente").length;if(nAvisos)nb.insertAdjacentHTML("beforeend",`<span class="num">${nAvisos}</span>`)}
 
 // ---------- metas ----------
 function pintarMetas(){const ms=panel.metas||[];$("#l-metas").innerHTML=ms.length?ms.map(m=>{const p=m.total?Math.round(m.hechas/m.total*100):0;

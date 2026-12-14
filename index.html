@@ -867,7 +867,7 @@ function pintarBandeja(){pintarBorradores();const co=panel.correo||{},rem=co.rem
       c.insertAdjacentHTML("beforeend",`<div class="pie"><a href="https://mail.google.com/mail/u/0/#all/${encodeURIComponent((r.hilos||[])[0]||"")}" target="_blank" rel="noopener">${n>1?`Ver los ${n} correos`:"Ver el correo"}</a><button class="btn s">Marcar ${n>1?"leídos":"leído"} en Gmail</button></div>`);
       c.querySelector(".pie button").onclick=async()=>{c.style.opacity=.4;try{await encolar(r.hilos||[]);pend("correo",(r.hilos||[]).join(","),r.hilos||[]);panel.correo.remitentes=panel.correo.remitentes.filter(x=>x!==r);toast("✓ Se marcará leído en Gmail");pintarBandeja()}catch(e){c.style.opacity=1;toast(e.message)}};
       el.appendChild(c)})}
-  const nb=$('nav button[data-v="ban"]');nb.querySelector(".num")?.remove();const pend=an.length+(cuenta.pide||0)+(panel.borradores||[]).filter(b=>b.estado==="pendiente").length;if(pend)nb.insertAdjacentHTML("beforeend",`<span class="num">${pend}</span>`)}
+  const nb=$('nav button[data-v="ban"]');nb.querySelector(".num")?.remove();const nPend=an.length+(cuenta.pide||0)+(panel.borradores||[]).filter(b=>b.estado==="pendiente").length;if(nPend)nb.insertAdjacentHTML("beforeend",`<span class="num">${nPend}</span>`)}
 
 // ---------- metas ----------
 function pintarMetas(){const ms=panel.metas||[];$("#l-metas").innerHTML=ms.length?ms.map(m=>{const p=m.total?Math.round(m.hechas/m.total*100):0;
